@@ -16,6 +16,7 @@ param(
     [string]$Package = "$env:USERPROFILE\Desktop\Hebi Duo (PC)",
     [string]$Out = (Join-Path (Split-Path -Parent $PSScriptRoot) "dist"),
     # Rebuild the package with make_duo.ps1 first (needs Godot + export templates, see that script).
+    # It builds all three programs from this repo: launcher (root), HebiBuild\ and HebiCAD\.
     [switch]$Build
 )
 $ErrorActionPreference = "Stop"

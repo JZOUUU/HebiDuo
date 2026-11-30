@@ -1,10 +1,26 @@
 # Hebi Duo
 
 Godot launcher for **HebiBuild** (level design) and **HebiCAD** (modelling): open either one, or both side by side.
-This repo holds the launcher and its build/release scripts. The HebiBuild and HebiCAD sources are separate Godot
-projects (`SceneBuilder` and `meshcraft` on the author's PC, see `tools/make_duo.ps1`); their exported programs are
-included in every release package.
+This repo holds the complete source of all three programs and the scripts that build and release them.
 
+## Layout
+
+| Folder | What it is |
+|---|---|
+| `/` (repo root) | The launcher (`launcher.gd`, `project.godot`), `VERSION`, `export_presets.cfg` |
+| `HebiBuild/` | HebiBuild, a Godot 4.7 project of its own (open its `project.godot`) |
+| `HebiCAD/` | HebiCAD, a Godot 4.7 project of its own (open its `project.godot`) |
+| `tools/` | `make_duo.ps1` (builds the Windows package), `make_release.ps1` (packs a release zip + SHA-256) |
+
+Each folder opens on its own in Godot 4.7.2 (`godot --path HebiBuild`, `godot --path HebiCAD`, or `godot --path .` for the launcher).
+In development the launcher starts HebiBuild and HebiCAD from these subfolders.
+HebiBuild and HebiCAD talk to each other over local UDP (`scripts/hebi_link.gd`, ports 47811 / 47812).
+
+## Not included (licensing)
+
+- **Model packs.** HebiBuild is made for the third-party "pizzadoggy" PSX model/texture packs. They are licensed to the author for personal use and are **not** in this repo. Get them from their creator and add the folder with **File > Add Asset Folder...** (HebiBuild). Release packages never contain them either.
+- **Godot Plush** (`HebiCAD/assets/godot_plush.glb` and `godot_plush_face.png`), the mascot of HebiCAD's cat tutorial. Its redistribution terms were not verified, so it is left out; HebiCAD runs without it (the tutorial just shows no mascot). To use it, put your own legitimately obtained copies at those paths (they are git-ignored).
+- Build output (`.exe`, `.zip`, `.apk`, `.pck`), `.godot/` caches and the author's scenes.
 ## How updates work
 
 - The repo is `JZOUUU/HebiDuo` (public). It is set in one place: the `REPO` constant at the top of the update section of `launcher.gd`.
@@ -30,4 +46,4 @@ included in every release package.
    or on github.com: **Releases > Draft a new release**, new tag `v1.1.0`, attach **both** files, **Publish release**.
 
 Both files must be attached and named exactly as above, or the launcher will not offer the update.
-Build paths on another PC: set `HEBIDUO_ASSETS` (model packs) or pass the `-HebiBuildSrc`, `-HebiCadSrc`, `-ExportGodot` parameters of `make_duo.ps1`.
+`make_duo.ps1` exports all three programs from this repo (launcher at the root, `HebiBuild\`, `HebiCAD\`). Set `HEBIDUO_GODOT` (Godot 4.7.2 with Windows export templates) and optionally `HEBIDUO_ASSETS` (your model packs, copied into the local package only), or pass `-ExportGodot`, `-Assets`, `-HebiBuildSrc`, `-HebiCadSrc`. The release zip and SHA-256 flow is unchanged.

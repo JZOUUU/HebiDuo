@@ -20,12 +20,13 @@
 #>
 param(
     [string]$Destination = "$env:USERPROFILE\Desktop\Hebi Duo (PC)",
-    [string]$HebiBuildSrc = "$env:USERPROFILE\Documents\SceneBuilder",
-    [string]$HebiCadSrc = "$env:USERPROFILE\Documents\meshcraft",
+    # All three programs are built from this repo by default (HebiBuild\ and HebiCAD\ are Godot projects of their own).
     [string]$LauncherSrc = (Split-Path -Parent $PSScriptRoot),
+    [string]$HebiBuildSrc = (Join-Path (Split-Path -Parent $PSScriptRoot) "HebiBuild"),
+    [string]$HebiCadSrc = (Join-Path (Split-Path -Parent $PSScriptRoot) "HebiCAD"),
     [string]$Assets = $(if ($env:HEBIDUO_ASSETS) { $env:HEBIDUO_ASSETS } else { "$env:USERPROFILE\Desktop\GDEF\pizzadoggy assets" }),
-    # A Godot 4.7.2 with the Windows export templates installed (self-contained copy).
-    [string]$ExportGodot = "$env:USERPROFILE\HebikoAndroidTools\godot\godot.windows.opt.tools.64.exe",
+    # A Godot 4.7.2 with the Windows export templates installed. Set HEBIDUO_GODOT or pass -ExportGodot.
+    [string]$ExportGodot = $(if ($env:HEBIDUO_GODOT) { $env:HEBIDUO_GODOT } else { "$env:USERPROFILE\HebikoAndroidTools\godot\godot.windows.opt.tools.64.exe" }),
     # Older layouts to take the models + scenes from, the first time.
     [string[]]$OldPackages = @("$env:USERPROFILE\Documents\Hebi Duo\HebiBuild", "$env:USERPROFILE\Documents\Hebiko (Portable)"),
     [switch]$Shortcut,
@@ -48,7 +49,12 @@ function Export-Exe([string]$project, [string]$out) {
     if (-not (Test-Path $out)) { throw "Export failed: $project -> $out" }
 }
 
+foreach ($p in $HebiBuildSrc, $HebiCadSrc, $LauncherSrc) {
+    if (-not (Test-Path (Join-Path $p "project.godot"))) { throw "No Godot project at $p (expected project.godot)" }
+}
+if (-not (Test-Path $ExportGodot)) { throw "Godot not found at $ExportGodot - install Godot 4.7.2 + Windows export templates and set HEBIDUO_GODOT or pass -ExportGodot." }
 Write-Host "Building Hebi Duo (published .exe) in: $Destination"
+Write-Host "  sources: $LauncherSrc | $HebiBuildSrc | $HebiCadSrc"
 $hb = Join-Path $Destination "HebiBuild"
 foreach ($d in "HebiBuild", "HebiCAD", "shared") { New-Item -ItemType Directory -Force (Join-Path $Destination $d) | Out-Null }
 

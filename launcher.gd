@@ -517,10 +517,13 @@ static func project_of(app: String) -> String:
 		var p := duo.path_join(app).path_join("app")
 		if FileAccess.file_exists(p.path_join("project.godot")):
 			return p
-	var parent := ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
-	for n in (["HebiBuild", "SceneBuilder"] if app == "HebiBuild" else ["HebiCAD", "meshcraft"]):
-		if FileAccess.file_exists(parent.path_join(n).path_join("project.godot")):
-			return parent.path_join(n)
+	# In development: the app's project inside this repo (HebiBuild/, HebiCAD/), else a folder next to the repo.
+	var here := ProjectSettings.globalize_path("res://").trim_suffix("/")
+	var parent := here.get_base_dir()
+	for base in [here, parent]:
+		for n in (["HebiBuild", "SceneBuilder"] if app == "HebiBuild" else ["HebiCAD", "meshcraft"]):
+			if FileAccess.file_exists(base.path_join(n).path_join("project.godot")):
+				return base.path_join(n)
 	return ""
 
 
