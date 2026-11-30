@@ -41,7 +41,7 @@ Press **F2** (or Help > Cat Tutorial) and the Godot plush appears in a speech-bu
 It is the real rigged 3D model from `assets/godot_plush.glb`, drawn live with its face texture and
 animations: it waves hello, nods on each new step and cheers when you finish one.
 
-It walks you through building a chunky, low-poly cat in the style of WebFishing's cats:
+It walks you through building a chunky, low-poly cat in the style of Minecraft cats:
 
 1. **Body:** add a cube and stretch it into a loaf (T, then Z).
 2. **Head:** a big cube in front, moved with drag or WASD / arrows.

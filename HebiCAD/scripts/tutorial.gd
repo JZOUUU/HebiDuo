@@ -1,6 +1,6 @@
 extends Control
 ## Interactive tutorial: the Godot plush mascot (a real rigged 3D model in its own little
-## viewport) guides you through building a chunky WebFishing-style cat. Each step watches the
+## viewport) guides you through building a chunky Minecraft-style cat. Each step watches the
 ## real model to see when you've done it, and "SHOW ME" builds that step for you.
 
 const Ops = preload("res://scripts/ops.gd")
@@ -80,9 +80,9 @@ func toggle() -> void:
 func _define_steps() -> void:
 	steps = [
 		{"title": "HELLO!", "anim": "wave",
-		 "text": "HI! I'M THE GODOT PLUSH. TOGETHER WE'LL BUILD A CHUNKY LOW-POLY CAT LIKE THE ONES IN WEBFISHING: A BIG BLOCKY HEAD, STUBBY LEGS, POINTY EARS AND A SIMPLE FACE DRAWN IN PIXELS.\n\nEVERY STEP HAS A 'SHOW ME' BUTTON IF YOU GET STUCK. READY?"},
+		 "text": "HI! I'M THE GODOT PLUSH. TOGETHER WE'LL BUILD A CHUNKY LOW-POLY CAT LIKE THE ONES IN MINECRAFT: A BIG BLOCKY HEAD, STUBBY LEGS, POINTY EARS AND A SIMPLE FACE DRAWN IN PIXELS.\n\nEVERY STEP HAS A 'SHOW ME' BUTTON IF YOU GET STUCK. READY?"},
 		{"title": "1. THE BODY", "do": "_do_body", "check": "_chk_body",
-		 "text": "A LOAF-SHAPED BODY FIRST! ADD A CUBE WITH THE YELLOW + BUTTON (OR RIGHT-CLICK > ADD SHAPE).\n\nPRESS 4 FOR OBJECT MODE, THEN T (SCALE), Z (LOCK TO LENGTH) AND DRAG TO STRETCH IT. WEBFISHING CATS ARE CHUNKY: LONGER THAN THEY ARE WIDE."},
+		 "text": "A LOAF-SHAPED BODY FIRST! ADD A CUBE WITH THE YELLOW + BUTTON (OR RIGHT-CLICK > ADD SHAPE).\n\nPRESS 4 FOR OBJECT MODE, THEN T (SCALE), Z (LOCK TO LENGTH) AND DRAG TO STRETCH IT. MINECRAFT CATS ARE CHUNKY: LONGER THAN THEY ARE WIDE."},
 		{"title": "2. THE HEAD", "do": "_do_head", "check": "_chk_head",
 		 "text": "NOW A BIG HEAD! ADD ANOTHER CUBE AND MOVE IT IN FRONT OF AND ABOVE THE BODY.\n\nDRAG IT, OR TAP W A S D / THE ARROW KEYS (ONE GRID STEP EACH) AND PAGEUP / PAGEDOWN FOR DEPTH. BIG HEADS MAKE CATS CUTE!"},
 		{"title": "3. POINTY EARS", "do": "_do_ears", "check": "_chk_ears",
@@ -92,7 +92,7 @@ func _define_steps() -> void:
 		{"title": "5. A TAIL", "do": "_do_tail", "check": "_chk_tail",
 		 "text": "ADD A SMALL CUBE AT THE BACK. PRESS 3 (FACE MODE), CLICK ITS TOP FACE AND PRESS CTRL+E TO EXTRUDE: MOVE THE MOUSE UP AND CLICK.\n\nEXTRUDE A SECOND TIME FOR A LONG, SWISHY TAIL."},
 		{"title": "6. FLAT COLOURS", "do": "_do_colour", "check": "_chk_colour",
-		 "text": "WEBFISHING CATS USE FEW, FLAT COLOURS. IN PAINT MODE (TAB) PICK A COLOUR IN THE PALETTE, THEN BACK IN MODEL MODE SELECT A PART IN OBJECT MODE (4) AND PRESS C.\n\nTRY ORANGE FOR BODY AND HEAD, CREAM FOR PAWS AND PINK FOR EARS."},
+		 "text": "MINECRAFT CATS USE FEW, FLAT COLOURS. IN PAINT MODE (TAB) PICK A COLOUR IN THE PALETTE, THEN BACK IN MODEL MODE SELECT A PART IN OBJECT MODE (4) AND PRESS C.\n\nTRY ORANGE FOR BODY AND HEAD, CREAM FOR PAWS AND PINK FOR EARS."},
 		{"title": "7. ONE CAT", "do": "_do_combine", "check": "_chk_combine",
 		 "text": "TEN BLOCKS ARE NOT A CAT YET! PRESS 4, THEN CTRL+A TO SELECT EVERYTHING AND CTRL+J TO COMBINE IT ALL INTO A SINGLE MESH.\n\nOPTIONAL: CTRL+B BEVELS (SOFTENS) EDGES."},
 		{"title": "8. THE FACE", "do": "_do_face", "check": "_chk_face",
