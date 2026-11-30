@@ -1,0 +1,56 @@
+// A door from HebiBuild: swings on its hinge, slides or lifts exactly like in HebiBuild.
+// Call Open(), Close() or Toggle() from your own scripts (e.g. when the player presses E), or click it.
+// Written by HebiBuild; a new export overwrites it.
+using UnityEngine;
+
+namespace HebiBuild
+{
+    public class HebiDoor : MonoBehaviour
+    {
+        public bool clickToToggle = true;
+        public float openTime = 0.75f;
+        public bool IsOpen { get; private set; }
+
+        Vector3[] pos; Quaternion[] rot; Vector3[] scl;
+        float t, target;
+
+        public void Init(HebiLevel level, HDoor d, bool local)
+        {
+            int n = d.samples.Length;
+            pos = new Vector3[n]; rot = new Quaternion[n]; scl = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                pos[i] = level.Space.P(d.samples[i].p);
+                rot[i] = level.Space.Q(d.samples[i].q);
+                scl[i] = level.Space.S(d.samples[i].s);
+            }
+            openTime = Mathf.Max(0.05f, d.time);
+            IsOpen = d.open;
+            t = target = d.open ? 1f : 0f;
+            Pose(t);
+        }
+
+        public void Open() { target = 1f; IsOpen = true; }
+        public void Close() { target = 0f; IsOpen = false; }
+        public void Toggle() { if (IsOpen) Close(); else Open(); }
+
+        void OnMouseDown() { if (clickToToggle) Toggle(); }
+
+        void Update()
+        {
+            if (pos == null || Mathf.Approximately(t, target)) return;
+            t = Mathf.MoveTowards(t, target, Time.deltaTime / openTime);
+            Pose(HEase.InOut(t));
+        }
+
+        void Pose(float x)
+        {
+            float f = x * (pos.Length - 1);
+            int i = Mathf.Clamp(Mathf.FloorToInt(f), 0, pos.Length - 2);
+            float w = f - i;
+            transform.localPosition = Vector3.Lerp(pos[i], pos[i + 1], w);
+            transform.localRotation = Quaternion.Slerp(rot[i], rot[i + 1], w);
+            transform.localScale = Vector3.Lerp(scl[i], scl[i + 1], w);
+        }
+    }
+}

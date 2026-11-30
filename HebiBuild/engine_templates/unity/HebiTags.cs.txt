@@ -1,0 +1,26 @@
+// Tags and notes you gave an object in HebiBuild. Find tagged objects with HebiTags.FindAll("checkpoint").
+// Written by HebiBuild; a new export overwrites it.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HebiBuild
+{
+    public class HebiTags : MonoBehaviour
+    {
+        public string[] tags = new string[0];
+        [TextArea] public string notes;
+
+        static readonly List<HebiTags> all = new List<HebiTags>();
+        void OnEnable() { all.Add(this); }
+        void OnDisable() { all.Remove(this); }
+
+        public bool Has(string tag) { return System.Array.IndexOf(tags, tag) >= 0; }
+
+        public static List<HebiTags> FindAll(string tag)
+        {
+            var list = new List<HebiTags>();
+            foreach (var t in all) if (t.Has(tag)) list.Add(t);
+            return list;
+        }
+    }
+}

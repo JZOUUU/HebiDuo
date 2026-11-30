@@ -1,0 +1,77 @@
+// Plays HebiBuild's timeline animation (the keyframes from its Animate panel), with the same smooth easing.
+// Play(), Pause(), Stop() and the `time` field are yours to use. Written by HebiBuild; a new export overwrites it.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HebiBuild
+{
+    public class HebiTimeline : MonoBehaviour
+    {
+        public bool playing = true;
+        public bool loop = true;
+        public float time;
+        public float length = 10f;
+
+        class Track { public Transform t; public float[] times; public Vector3[] p; public Quaternion[] q; public Vector3[] s; }
+        readonly List<Track> tracks = new List<Track>();
+
+        public void Init(HebiLevel level)
+        {
+            length = Mathf.Max(0.01f, level.Data.anim_length);
+            loop = level.Data.anim_loop;
+            foreach (var tr in level.Data.tracks)
+            {
+                var t = level.Find(tr.obj);
+                if (t == null || tr.keys == null || tr.keys.Length == 0) continue;
+                var k = new Track { t = t, times = new float[tr.keys.Length], p = new Vector3[tr.keys.Length], q = new Quaternion[tr.keys.Length], s = new Vector3[tr.keys.Length] };
+                for (int i = 0; i < tr.keys.Length; i++)
+                {
+                    k.times[i] = tr.keys[i].t;
+                    k.p[i] = level.Space.P(tr.keys[i].x.p);
+                    k.q[i] = level.Space.Q(tr.keys[i].x.q);
+                    k.s[i] = level.Space.S(tr.keys[i].x.s);
+                }
+                tracks.Add(k);
+            }
+            Apply();
+        }
+
+        public void Play() { playing = true; }
+        public void Pause() { playing = false; }
+        public void Stop() { playing = false; time = 0f; Apply(); }
+
+        void Update()
+        {
+            if (!playing) return;
+            time += Time.deltaTime;
+            if (time >= length) { if (loop) time %= length; else { time = length; playing = false; } }
+            Apply();
+        }
+
+        void Apply()
+        {
+            foreach (var k in tracks)
+            {
+                int n = k.times.Length;
+                if (n == 1 || time <= k.times[0]) { Set(k, 0, 0, 0f); continue; }
+                if (time >= k.times[n - 1]) { Set(k, n - 1, n - 1, 0f); continue; }
+                for (int i = 0; i < n - 1; i++)
+                {
+                    if (time <= k.times[i + 1])
+                    {
+                        float span = Mathf.Max(0.0001f, k.times[i + 1] - k.times[i]);
+                        Set(k, i, i + 1, HEase.InOut((time - k.times[i]) / span));
+                        break;
+                    }
+                }
+            }
+        }
+
+        static void Set(Track k, int a, int b, float w)
+        {
+            k.t.localPosition = Vector3.Lerp(k.p[a], k.p[b], w);
+            k.t.localRotation = Quaternion.Slerp(k.q[a], k.q[b], w);
+            k.t.localScale = Vector3.Lerp(k.s[a], k.s[b], w);
+        }
+    }
+}

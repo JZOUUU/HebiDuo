@@ -1,0 +1,93 @@
+// Editor side of HebiBuild's "Export to Unity": the first time a level arrives it is placed in the open scene
+// with everything set up; later exports just update it (same objects, new meshes / data / sounds).
+// Menu: Tools > HebiBuild. Written by HebiBuild; a new export overwrites it.
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace HebiBuild.EditorTools
+{
+    public class HebiBuildPostprocessor : AssetPostprocessor
+    {
+        // HebiBuild levels: keep meshes readable (needed for mesh colliders in builds), no cameras / lights from the FBX.
+        void OnPreprocessModel()
+        {
+            if (!File.Exists(Path.ChangeExtension(assetPath, null) + ".hebibuild.json")) return;
+            var mi = (ModelImporter)assetImporter;
+            mi.isReadable = true;
+            mi.importCameras = false;
+            mi.importLights = false;
+        }
+
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            foreach (var p in imported)
+            {
+                if (!p.EndsWith(".hebibuild.json")) continue;
+                string path = p;
+                EditorApplication.delayCall += () => HebiBuildMenu.Place(path, false);
+            }
+        }
+    }
+
+    public static class HebiBuildMenu
+    {
+        [MenuItem("Tools/HebiBuild/Place Newest Level In This Scene")]
+        static void PlaceNewest()
+        {
+            string newest = null; System.DateTime when = System.DateTime.MinValue;
+            foreach (var guid in AssetDatabase.FindAssets("t:TextAsset"))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                if (!p.EndsWith(".hebibuild.json")) continue;
+                var w = File.GetLastWriteTime(p);
+                if (w > when) { when = w; newest = p; }
+            }
+            if (newest == null) { EditorUtility.DisplayDialog("HebiBuild", "No HebiBuild level found. Use Export to Unity in HebiBuild, into this project's Assets folder.", "OK"); return; }
+            Place(newest, true);
+        }
+
+        [MenuItem("Tools/HebiBuild/Refresh Levels In This Scene")]
+        static void Refresh()
+        {
+            foreach (var lvl in Object.FindObjectsOfType<HebiLevel>())
+                if (lvl.levelData != null) Fill(lvl, AssetDatabase.GetAssetPath(lvl.levelData));
+        }
+
+        public static void Place(string jsonPath, bool force)
+        {
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(jsonPath);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(jsonPath.Replace(".hebibuild.json", ".fbx"));
+            if (json == null || model == null) { if (force) Debug.LogWarning("HebiBuild: level files missing for " + jsonPath); return; }
+            foreach (var lvl in Object.FindObjectsOfType<HebiLevel>())
+                if (lvl.levelData == json) { Fill(lvl, jsonPath); return; } // already here: just refresh
+            string key = "HebiBuild.placed." + AssetDatabase.AssetPathToGUID(jsonPath);
+            if (!force && EditorPrefs.GetBool(key, false)) return; // placed once before (maybe in another scene)
+            EditorPrefs.SetBool(key, true);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            go.name = model.name;
+            var l = go.AddComponent<HebiLevel>();
+            l.levelData = json;
+            Fill(l, jsonPath);
+            Undo.RegisterCreatedObjectUndo(go, "Place HebiBuild level");
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            Selection.activeGameObject = go;
+            Debug.Log("HebiBuild: placed \"" + go.name + "\" in the scene. Press Play: doors open on click, the timeline plays, triggers and sounds work.");
+        }
+
+        static void Fill(HebiLevel l, string jsonPath)
+        {
+            l.sounds.Clear();
+            string folder = Path.GetDirectoryName(jsonPath).Replace('\\', '/');
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid));
+                if (clip != null) l.sounds.Add(clip);
+            }
+            EditorUtility.SetDirty(l);
+        }
+    }
+}
+#endif

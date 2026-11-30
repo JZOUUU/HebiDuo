@@ -1,0 +1,23 @@
+// A trigger area from HebiBuild (an object whose Physics was set to "Area"). Hook up onEnter / onExit in the
+// Inspector, or listen to Entered / Exited from code. Its HebiTags say what it's for ("checkpoint", ...).
+// Written by HebiBuild; a new export overwrites it.
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace HebiBuild
+{
+    [System.Serializable] public class ColliderEvent : UnityEvent<Collider> { }
+
+    public class HebiTrigger : MonoBehaviour
+    {
+        public ColliderEvent onEnter = new ColliderEvent();
+        public ColliderEvent onExit = new ColliderEvent();
+        public event System.Action<HebiTrigger, Collider> Entered;
+        public event System.Action<HebiTrigger, Collider> Exited;
+
+        public HebiTags Tags { get { return GetComponent<HebiTags>(); } }
+
+        void OnTriggerEnter(Collider other) { onEnter.Invoke(other); if (Entered != null) Entered(this, other); }
+        void OnTriggerExit(Collider other) { onExit.Invoke(other); if (Exited != null) Exited(this, other); }
+    }
+}

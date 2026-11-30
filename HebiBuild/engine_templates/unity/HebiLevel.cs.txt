@@ -1,0 +1,143 @@
+// Turns a HebiBuild export into a working Unity level when it loads: colliders and rigidbodies, doors that
+// open, trigger boxes with tags, lights, sounds and the timeline animation. Sits on the level's FBX object
+// (HebiBuild's editor script adds it for you). Written by HebiBuild; a new export overwrites it.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HebiBuild
+{
+    [DisallowMultipleComponent]
+    public class HebiLevel : MonoBehaviour
+    {
+        [Tooltip("The .hebibuild.json next to the level's .fbx")] public TextAsset levelData;
+        [Tooltip("Sounds from the level's _sounds folder (filled in for you)")] public List<AudioClip> sounds = new List<AudioClip>();
+        [Tooltip("Play the HebiBuild timeline animation when the level starts")] public bool playTimeline = true;
+        [Tooltip("Click a door to open / close it (doors also have Open(), Close(), Toggle())")] public bool clickDoors = true;
+
+        public HLevelData Data { get; private set; }
+        public HSpace Space { get; private set; }
+        readonly Dictionary<string, Transform> parts = new Dictionary<string, Transform>();
+
+        void Awake()
+        {
+            if (levelData == null) { Debug.LogWarning("HebiLevel: no level data assigned.", this); return; }
+            Data = JsonUtility.FromJson<HLevelData>(levelData.text);
+            foreach (Transform t in GetComponentsInChildren<Transform>(true)) if (!parts.ContainsKey(t.name)) parts[t.name] = t;
+            // work out the axes from where the FBX import placed each object
+            var g = new List<Vector3>(); var u = new List<Vector3>();
+            foreach (var o in Data.objects)
+            {
+                Transform t;
+                if (o.x == null || !parts.TryGetValue(o.name, out t) || t.parent != transform) continue;
+                g.Add(new Vector3(o.x.p[0], o.x.p[1], o.x.p[2])); u.Add(t.localPosition);
+            }
+            Space = HSpace.Fit(g, u);
+            foreach (var o in Data.objects) SetUp(o);
+            if (Data.doors != null) foreach (var d in Data.doors) SetUpDoor(d);
+            if (Data.sun != null && !string.IsNullOrEmpty(Data.sun.type) && FindObjectsOfType<Light>().Length == 0) MakeLight("Sun", Data.sun, Data.sun_x);
+            if (playTimeline && Data.tracks != null && Data.tracks.Length > 0)
+            {
+                var tl = gameObject.AddComponent<HebiTimeline>();
+                tl.Init(this);
+            }
+        }
+
+        public Transform Find(string name) { Transform t; return name != null && parts.TryGetValue(name, out t) ? t : null; }
+
+        void SetUp(HObj o)
+        {
+            if (o.light != null && !string.IsNullOrEmpty(o.light.type)) { MakeLight(o.name, o.light, o.x); return; }
+            var t = Find(o.name);
+            if (t == null) { t = new GameObject(o.name).transform; t.SetParent(transform, false); if (o.x != null) Space.Apply(t, o.x); }
+            if ((o.tags != null && o.tags.Length > 0) || !string.IsNullOrEmpty(o.notes))
+            {
+                var tg = t.gameObject.AddComponent<HebiTags>();
+                tg.tags = o.tags ?? new string[0];
+                tg.notes = o.notes;
+            }
+            if (o.trigger && o.box_size != null && o.box_size.Length == 3)
+            {
+                var box = t.gameObject.AddComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.center = Space.P(o.box_center);
+                box.size = Space.S(o.box_size) * Space.k;
+                t.gameObject.AddComponent<HebiTrigger>();
+            }
+            else if (o.body == "static" || o.body == "rigid")
+            {
+                bool convex = o.body == "rigid" || o.shape == "convex";
+                foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || mf.GetComponent<Collider>() != null || IsDoorLeaf(mf.transform)) continue;
+                    if (o.shape == "box") { mf.gameObject.AddComponent<BoxCollider>(); continue; }
+                    var mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    mc.convex = convex;
+                }
+                if (o.body == "rigid" && t.GetComponent<Rigidbody>() == null) t.gameObject.AddComponent<Rigidbody>();
+            }
+            if (o.sound != null && !string.IsNullOrEmpty(o.sound.file)) MakeSound(t, o.sound);
+        }
+
+        bool IsDoorLeaf(Transform t)
+        {
+            if (Data.doors == null) return false;
+            foreach (var d in Data.doors) if (d.leaf == t.name) return true;
+            return false;
+        }
+
+        void SetUpDoor(HDoor d)
+        {
+            var leaf = Find(d.leaf);
+            if (leaf == null || d.samples == null || d.samples.Length < 2) return;
+            var owner = Find(d.owner);
+            if (owner != null && owner != leaf) leaf.SetParent(owner, true);
+            var mf = leaf.GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null && leaf.GetComponent<Collider>() == null)
+            {
+                var mc = leaf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                var rb = leaf.gameObject.AddComponent<Rigidbody>();
+                rb.isKinematic = true; // moves without falling, still pushes the player
+            }
+            var door = leaf.gameObject.AddComponent<HebiDoor>();
+            door.Init(this, d, owner != null && owner != leaf);
+            door.clickToToggle = clickDoors;
+        }
+
+        void MakeLight(string name, HLight l, HXf x)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            if (x != null)
+            {
+                go.transform.localPosition = Space.P(x.p);
+                go.transform.localRotation = Space.LookG(x.q, Vector3.back, Vector3.up); // Godot lights shine along -Z
+            }
+            var li = go.AddComponent<Light>();
+            li.type = l.type == "spot" ? LightType.Spot : (l.type == "directional" ? LightType.Directional : LightType.Point);
+            li.color = new Color(l.color[0], l.color[1], l.color[2]);
+            li.intensity = l.energy;
+            li.range = l.range;
+            if (li.type == LightType.Spot) li.spotAngle = Mathf.Clamp(l.angle * 2f, 1f, 179f);
+            li.shadows = l.shadows ? LightShadows.Soft : LightShadows.None;
+        }
+
+        void MakeSound(Transform t, HSound s)
+        {
+            string clipName = System.IO.Path.GetFileNameWithoutExtension(s.file);
+            AudioClip clip = sounds.Find(c => c != null && c.name == clipName);
+            if (clip == null) { Debug.LogWarning("HebiLevel: sound " + s.file + " not found (re-run Tools > HebiBuild > Refresh Levels).", this); return; }
+            var a = t.gameObject.AddComponent<AudioSource>();
+            a.clip = clip;
+            a.loop = s.loop;
+            a.volume = Mathf.Clamp01(Mathf.Pow(10f, s.volume / 20f));
+            a.spatialBlend = s.music ? 0f : 1f;
+            a.rolloffMode = AudioRolloffMode.Linear;
+            a.maxDistance = Mathf.Max(1f, s.range);
+            a.minDistance = Mathf.Max(0.5f, s.range / 6f);
+            a.playOnAwake = false;
+            if (s.autoplay) a.Play();
+        }
+    }
+}
