@@ -1,0 +1,1289 @@
+<title>HebiCAD Bubbly Layout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: intro, one live mock-up of the HebiCAD window (size presets), then the write-up and the "where everything goes" table.
+   Single dark look on purpose: it copies Hebiko's ui_theme.gd, which has no light mode. */
+:root {
+  color-scheme: dark;
+  --black: #0e0e11;      /* UiTheme.BLACK */
+  --grey-dark: #1f1f24;  /* UiTheme.GREY_DARK: panels */
+  --grey: #383840;       /* UiTheme.GREY: buttons */
+  --grey-mid: #52525c;   /* UiTheme.GREY_MID: hover */
+  --grey-light: #a8a8b5; /* UiTheme.GREY_LIGHT: quiet text */
+  --text: #f0f0f5;
+  --green: #75db6b;      /* Model accent + hover ring */
+  --purple: #a170f5;     /* Paint / Nodes / Surface accent + selection */
+  --sel: #ffcf4a;        /* HebiCAD's selection yellow, kept inside the 3D views */
+  --page: #16161b;
+  --danger: #d9534f;
+  --line: rgba(255,255,255,.07);
+  --display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(28px, 4vw, 40px); } h2 { font-size: 24px; } h3 { font-size: 17px; }
+p { margin: 0; max-width: 70ch; }
+.muted { color: var(--grey-light); }
+.intro { display: grid; gap: 10px; }
+.tag { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--grey-light); font-weight: 800; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets .lbl { font-weight: 800; font-size: 13px; color: var(--grey-light); margin-right: 4px; }
+.pill { border: 2px solid transparent; background: var(--grey); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; transition: background .15s, border-color .15s; }
+.pill:hover { background: var(--grey-mid); border-color: var(--green); }
+.pill[aria-pressed="true"] { background: color-mix(in srgb, var(--purple) 35%, var(--grey-dark)); border-color: var(--purple); }
+
+/* ---------- mock window ---------- */
+.stage { overflow-x: auto; padding-bottom: 4px; }
+.frame { position: relative; width: 100%; height: 680px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: var(--black);
+  container-type: size; container-name: mc; box-shadow: 0 20px 60px rgba(0,0,0,.45); transition: width .35s, height .35s, transform .25s, opacity .25s; font-size: 13px; }
+.frame.p-laptop { width: 920px; height: 580px; }
+.frame.p-narrow { width: 620px; height: 560px; }
+.frame.mini { transform: scale(.96) translateY(14px); opacity: .5; }
+.frame[data-mode="model"] { --accent: var(--green); }
+.frame:not([data-mode="model"]) { --accent: var(--purple); }
+.cap { text-align: center; font-size: 12px; color: var(--grey-light); margin-top: 8px; }
+
+.ui { position: absolute; inset: 8px; display: flex; flex-direction: column; gap: 8px; }
+.bubble { background: var(--grey-dark); border: 1px solid rgba(255,255,255,.05); border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+
+/* title bar */
+.top { display: flex; align-items: center; gap: 4px; padding: 5px 8px; min-height: 42px; flex: none; }
+.menus { display: flex; gap: 2px; }
+.mbtn { background: transparent; border: 2px solid transparent; border-radius: 12px; padding: 4px 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.mbtn:hover { border-color: var(--green); background: rgba(255,255,255,.05); }
+.hamb { display: none; }
+.logo { color: var(--accent); display: inline-flex; padding: 0 4px; transition: color .25s; }
+.drag { flex: 1; align-self: stretch; cursor: grab; min-width: 8px; }
+.win-title { font-family: var(--display); font-weight: 500; color: var(--grey-light); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; user-select: none; }
+.win-title b { color: var(--text); font-weight: 600; }
+.tb { display: inline-flex; align-items: center; gap: 6px; background: var(--grey); border: 2px solid transparent; border-radius: 14px; padding: 4px 10px; font-weight: 700; white-space: nowrap; transition: background .15s, border-color .15s; }
+.tb:hover { background: var(--grey-mid); border-color: var(--green); }
+.tb[aria-pressed="true"] { border-color: var(--purple); background: color-mix(in srgb, var(--purple) 30%, var(--grey)); }
+.tb .k { color: var(--grey-light); font-weight: 600; font-size: 11px; }
+.wc-sep { width: 1px; align-self: stretch; margin: 4px; background: var(--line); }
+.wcs { display: flex; gap: 4px; }
+.wc { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; background: var(--grey); color: var(--grey-light); display: grid; place-items: center; padding: 0; transition: background .15s, border-color .15s, color .15s, transform .12s; }
+.wc:hover { background: var(--grey-mid); border-color: var(--green); color: var(--text); }
+.wc.close:hover { background: var(--danger); border-color: var(--danger); }
+.wc:active { transform: scale(.9); }
+
+/* popovers */
+.pop { position: absolute; z-index: 30; background: var(--grey-dark); border-radius: 16px; padding: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.06); display: grid; gap: 6px; min-width: 230px; animation: popin .18s ease-out; }
+@keyframes popin { from { transform: scale(.94); opacity: 0; } }
+.pop h4 { margin: 2px 0 0; font-family: var(--display); font-weight: 500; font-size: 13px; color: var(--grey-light); }
+.menu-list { display: grid; gap: 1px; }
+.menu-list div { padding: 4px 8px; border-radius: 10px; display: flex; justify-content: space-between; gap: 18px; cursor: default; }
+.menu-list div:hover { background: color-mix(in srgb, var(--green) 22%, transparent); }
+.menu-list div kbd { font: inherit; color: var(--grey-light); font-size: 11.5px; }
+.menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 3px 4px; }
+.row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sw { width: 36px; height: 20px; border-radius: 999px; background: var(--grey); position: relative; border: 0; flex: none; transition: background .15s; padding: 0; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--grey-light); transition: transform .18s cubic-bezier(.3,1.5,.5,1); }
+.sw[aria-pressed="true"] { background: color-mix(in srgb, var(--green) 45%, var(--grey)); }
+.sw[aria-pressed="true"]::after { transform: translateX(16px); background: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { background: var(--grey); border: 2px solid transparent; border-radius: 12px; padding: 3px 10px; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { border-color: var(--green); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, var(--grey)); }
+.chip .k { color: var(--grey-light); font-weight: 600; font-size: 11px; }
+
+/* middle: views + side panel */
+.mid { flex: 1; min-height: 0; display: flex; gap: 8px; position: relative; }
+.views { flex: 1; min-width: 0; position: relative; border-radius: 18px; overflow: hidden; background: var(--black); display: grid; gap: 3px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.views.single { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.views.single .vp:not(.on) { display: none; }
+/* Paint "sheet" layout: the texture fills the views area, the 3D view becomes a small inset (like picoCAD 2) */
+.sheet { position: absolute; inset: 0; background: #1a1a1f; display: grid; padding: 12px; z-index: 1; }
+.sheetmain { min-height: 0; display: flex; overflow: auto; background: var(--black); border-radius: 12px; padding: 8px; }
+.sheet canvas#sheetTex { flex: none; margin: auto; height: calc(100% * var(--z, 1)); min-height: 100px; aspect-ratio: 1; image-rendering: pixelated; border-radius: 4px; cursor: crosshair; touch-action: none; box-shadow: 0 0 0 2px var(--grey-mid); }
+.lay { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; gap: 2px; background: rgba(14,14,17,.8); border-radius: 999px; padding: 3px; }
+.lay button { border: 0; background: transparent; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.lay button:hover { background: var(--grey-mid); }
+.lay button[aria-pressed="true"] { background: color-mix(in srgb, var(--purple) 40%, var(--grey)); }
+.fgraph { width: 220px; height: 160px; border-radius: 14px; background: var(--black); cursor: crosshair; touch-action: none; display: block; }
+.lightrow { display: flex; gap: 12px; align-items: center; }
+.light canvas { width: 104px; height: 104px; border-radius: 50%; cursor: crosshair; touch-action: none; flex: none; }
+.lightcol { display: grid; gap: 4px; font-size: 12px; }
+.lightcol b { font-size: 11px; color: var(--grey-light); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+.ori { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--grey-light); }
+.ori input { width: 76px; background: var(--grey); border: 0; border-radius: 8px; padding: 2px 6px; font: inherit; color: var(--text); }
+.sheet-hint { position: absolute; left: 14px; bottom: 44px; z-index: 2; font-size: 11.5px; color: var(--grey-light); background: rgba(14,14,17,.7); border-radius: 999px; padding: 3px 12px; }
+.vp { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.vp canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.vp .vlabel { position: absolute; left: 8px; top: 8px; background: rgba(14,14,17,.7); border-radius: 999px; padding: 1px 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--grey-light); pointer-events: none; }
+.vp.hov .vlabel { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.vlabel.flip { pointer-events: auto; cursor: pointer; border: 0; font-family: var(--body); display: inline-flex; align-items: center; gap: 4px; transition: background .15s, box-shadow .15s, transform .12s; }
+.vlabel.flip::after { content: "⇄"; font-weight: 700; opacity: .55; }
+.vlabel.flip:hover { background: var(--grey-mid); color: var(--text); box-shadow: inset 0 0 0 2px var(--green); }
+.vlabel.flip:active { transform: scale(.94); }
+.vlabel.flip.flipped { color: var(--text); background: color-mix(in srgb, var(--purple) 40%, rgba(14,14,17,.7)); }
+.status { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(14,14,17,.85); border-radius: 999px; padding: 4px 14px; font-weight: 600; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 3; border: 2px solid transparent; transition: border-color .2s; }
+.status.flash { border-color: var(--accent); }
+.side { position: relative; width: var(--side-w, clamp(240px, 27cqw, 340px)); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; overflow: auto; flex: none; }
+.side[hidden] { display: none; }
+.side-h { display: flex; align-items: center; gap: 8px; }
+.side-h b { font-family: var(--display); font-weight: 500; font-size: 15px; }
+.side-h .muted { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.split { position: absolute; top: 18px; bottom: 18px; left: -7px; width: 10px; cursor: col-resize; z-index: 3; touch-action: none; }
+.split::after { content: ""; position: absolute; left: 4px; top: 30%; bottom: 30%; width: 3px; border-radius: 2px; background: var(--grey-mid); transition: background .15s; }
+.split:hover::after, .split.on::after { background: var(--green); }
+.texwrap { background: var(--black); border-radius: 14px; padding: 8px; display: grid; place-items: center; }
+#tex { width: 100%; max-width: 300px; aspect-ratio: 1; image-rendering: pixelated; border-radius: 6px; cursor: crosshair; touch-action: none; }
+.slider { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 6px; font-size: 12px; }
+.slider input { accent-color: var(--purple); width: 100%; min-width: 0; }
+.slider output { font-variant-numeric: tabular-nums; color: var(--grey-light); text-align: right; }
+.check { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.bigbtn { background: var(--accent); color: var(--black); border: 0; border-radius: 14px; padding: 8px 12px; font-weight: 800; display: inline-flex; gap: 6px; align-items: center; justify-content: center; transition: transform .12s, filter .15s; }
+.bigbtn:hover { filter: brightness(1.1); } .bigbtn:active { transform: scale(.96); }
+#preview { width: 128px; height: 128px; image-rendering: pixelated; border-radius: 10px; align-self: center; }
+.sec { font-size: 11px; color: var(--grey-light); text-transform: uppercase; letter-spacing: .06em; font-weight: 800; }
+
+/* dock */
+.dock { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); grid-template-areas: "puck tools cats strip"; gap: 10px; padding: 10px; height: var(--dock-h, 196px); position: relative; border-top: 3px solid var(--accent); transition: border-color .25s; flex: none; }
+.dock-handle { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); width: 90px; height: 14px; cursor: row-resize; z-index: 4; touch-action: none; }
+.dock-handle::after { content: ""; position: absolute; left: 25px; right: 25px; top: 4px; height: 5px; border-radius: 3px; background: var(--grey-mid); }
+.dock-handle:hover::after, .dock-handle.on::after { background: var(--green); }
+.puck { grid-area: puck; display: flex; flex-direction: column; gap: 6px; width: 118px; }
+.modes { display: grid; gap: 5px; }
+.mode { display: flex; align-items: center; gap: 8px; background: var(--grey); border: 2px solid transparent; border-radius: 14px; padding: 4px 10px; font-family: var(--display); font-weight: 600; font-size: 14px; transition: background .2s, border-color .2s, transform .15s; }
+.mode:hover { border-color: var(--green); }
+.mode[aria-pressed="true"] { --c: var(--purple); background: color-mix(in srgb, var(--c) 30%, var(--grey)); border-color: var(--c); }
+.mode[data-m="model"][aria-pressed="true"] { --c: var(--green); }
+.mode:active { transform: scale(.96); }
+.mode .grpdot { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; }
+.puck-row { display: flex; gap: 6px; }
+.rb { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; background: var(--grey); display: grid; place-items: center; transition: background .15s, border-color .15s, transform .12s; flex: none; padding: 0; }
+.rb:hover { background: var(--grey-mid); border-color: var(--green); }
+.rb[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 32%, var(--grey)); }
+.rb:active { transform: scale(.9); }
+.tools { grid-area: tools; display: grid; grid-template-columns: repeat(3, var(--tool, 34px)); grid-auto-rows: var(--tool, 34px); gap: 6px; align-content: start; padding-right: 10px; border-right: 1px solid var(--line); overflow: auto; }
+.tools .rb { width: var(--tool, 34px); height: var(--tool, 34px); }
+.tools .sepl { grid-column: 1 / -1; height: 1px; background: var(--line); align-self: center; }
+.tools-btn { display: none; }
+.cats { grid-area: cats; position: relative; display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 6px; align-content: start; padding-right: 10px; border-right: 1px solid var(--line); }
+.cats .split { left: auto; right: -7px; top: 4px; bottom: 4px; }
+.cat { width: var(--cat, 70px); height: calc(var(--cat, 70px) + 2px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--grey); border: 2px solid transparent; border-radius: 16px; font-size: 11px; font-weight: 700; line-height: 1.1; text-align: center; padding: 4px; transition: background .15s, border-color .15s, transform .15s; }
+.cat:hover { border-color: var(--green); background: var(--grey-mid); }
+.cat[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, var(--grey)); transform: translateY(-2px); }
+.cats.icons .cat .tx { display: none; }
+.strip { grid-area: strip; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.strip-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.strip-h h3 { font-size: 15px; white-space: nowrap; }
+.strip-h .hint { color: var(--grey-light); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.grid { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); grid-auto-columns: var(--thumb, 92px); gap: 6px; overflow-x: auto; overflow-y: hidden; background: var(--black); border-radius: 16px; padding: 6px; scrollbar-width: thin; }
+.item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid transparent; border-radius: 12px; background: transparent; padding: 3px; min-height: 0; transition: background .12s, border-color .12s; }
+.item:hover { background: color-mix(in srgb, var(--green) 14%, transparent); border-color: color-mix(in srgb, var(--green) 60%, transparent); }
+.item canvas { width: 100%; aspect-ratio: 1; max-height: calc(100% - 16px); object-fit: contain; min-height: 0; }
+.item span { font-size: 10.5px; color: var(--grey-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pane { flex: 1; min-height: 0; background: var(--black); border-radius: 16px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-content: flex-start; overflow: auto; }
+.pane .grp { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pane .grp > b { font-size: 11px; color: var(--grey-light); text-transform: uppercase; letter-spacing: .06em; }
+.pane .slider { grid-template-columns: 62px 120px 40px; }
+.swatches { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 22px); grid-auto-columns: 22px; gap: 4px; }
+.swatches button { border: 2px solid transparent; border-radius: 7px; padding: 0; }
+.swatches button:hover { border-color: var(--green); }
+.swatches button[aria-pressed="true"] { border-color: var(--text); transform: scale(1.12); }
+.curcol { width: 46px; height: 46px; border-radius: 14px; border: 2px solid var(--grey-mid); flex: none; }
+.legend { height: 10px; border-radius: 5px; background: linear-gradient(90deg, hsl(220 75% 55%), hsl(110 60% 50%), hsl(0 75% 55%)); width: 150px; }
+.legend-n { display: flex; justify-content: space-between; width: 150px; font-size: 10.5px; color: var(--grey-light); }
+.graph { flex: 1; min-height: 0; background: var(--black); border-radius: 16px; position: relative; overflow: hidden;
+  background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 16px 16px; }
+.graph svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.node { position: absolute; background: var(--grey-dark); border: 2px solid var(--grey-mid); border-radius: 12px; min-width: 104px; font-size: 11.5px; box-shadow: 0 4px 10px rgba(0,0,0,.4); cursor: grab; user-select: none; touch-action: none; }
+.node.on { border-color: var(--accent); }
+.node b { display: block; padding: 3px 9px; border-bottom: 1px solid var(--line); font-family: var(--display); font-weight: 500; }
+.node span { display: block; padding: 2px 9px 4px; color: var(--grey-light); }
+.node i { position: absolute; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--purple); border: 2px solid var(--grey-dark); }
+.node i.in { left: -6px; } .node i.out { right: -6px; background: var(--green); }
+
+/* tutorial bubble */
+.tut { position: absolute; left: 18px; bottom: calc(var(--dock-h, 196px) + 28px); z-index: 12; width: 300px; padding: 12px; display: grid; grid-template-columns: 64px 1fr; gap: 10px; animation: popin .2s ease-out; }
+.tut[hidden] { display: none; }
+.plush { width: 64px; height: 64px; border-radius: 50%; background: var(--black); display: grid; place-items: center; text-align: center; font-size: 9px; color: var(--grey-light); line-height: 1.1; border: 2px dashed var(--grey-mid); }
+.tut h4 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 14px; }
+.tut p { font-size: 12.5px; }
+.tut .acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+
+/* hover card */
+.card { position: absolute; z-index: 15; width: 210px; background: var(--grey-dark); border: 2px solid var(--accent); border-radius: 18px; padding: 10px; display: grid; grid-template-columns: 70px 1fr; gap: 10px; box-shadow: 0 14px 34px rgba(0,0,0,.55); pointer-events: none; animation: popin .14s ease-out; }
+.card canvas { width: 70px; height: 70px; border-radius: 12px; background: var(--black); }
+.card b { font-family: var(--display); font-weight: 500; font-size: 15px; }
+.card .meta { font-size: 11.5px; color: var(--grey-light); display: grid; }
+.card .cta { grid-column: 1 / -1; font-size: 11px; color: var(--grey-light); border-top: 1px solid var(--line); padding-top: 6px; }
+
+/* ---------- medium windows: side panel becomes a slide-over, categories icon-only ---------- */
+@container mc (max-width: 1000px) {
+  .side { position: absolute; right: 0; top: 0; bottom: 0; z-index: 12; display: none; }
+  .frame.side-open .side:not([hidden]) { display: flex; animation: slidein .22s ease-out; }
+  .frame:not(.cat-custom) .cats .cat { width: 48px; height: 48px; }
+  .frame:not(.cat-custom) .cats .cat .tx { display: none; }
+  .menus .mbtn:nth-child(n+5) { display: none; }
+  .tb .k, .tb .tx { display: none; }
+  .side-btn { display: inline-flex !important; }
+}
+.side-btn { display: none !important; }
+@keyframes slidein { from { transform: translateX(30px); opacity: 0; } }
+/* ---------- narrow windows: two-row dock ---------- */
+@container mc (max-width: 700px) {
+  .dock { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "puck cats toolsbtn" "strip strip strip"; height: var(--dock-hc, 210px); padding: 8px; gap: 8px; }
+  .cats .split { display: none; }
+  .puck { flex-direction: row; width: auto; }
+  .modes { display: flex; gap: 4px; }
+  .mode { padding: 4px 8px; } .mode .tx, .mode .grpdot, .puck-row { display: none; }
+  .cats { grid-template-rows: none; grid-auto-flow: column; overflow-x: auto; border-right: 0; padding-right: 0; scrollbar-width: none; }
+  .frame .cats .cat { width: 38px; height: 34px; border-radius: 12px; }
+  .frame .cats .cat .tx { display: none; }
+  .tools { display: none; position: absolute; right: 8px; bottom: calc(100% + 8px); z-index: 18; background: var(--grey-dark); padding: 10px; border-radius: 16px; border: 0; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .frame.tools-open .tools { display: grid; animation: popin .16s ease-out; }
+  .tools-btn { display: inline-flex; grid-area: toolsbtn; }
+  .menus { display: none; } .hamb { display: inline-flex; }
+  .win-title span { display: none; }
+  .strip-h .hint { display: none; }
+  .tut { width: 250px; bottom: calc(var(--dock-hc, 210px) + 28px); }
+}
+
+/* ---------- write-up ---------- */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.cols > section { display: grid; gap: 12px; min-width: 0; }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 70ch; }
+.tablewrap { overflow-x: auto; border-radius: 16px; background: var(--grey-dark); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--display); font-weight: 500; color: var(--grey-light); font-size: 13px; }
+tr.g td { background: var(--black); font-family: var(--display); font-weight: 600; }
+code { background: var(--black); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+.note { background: var(--grey-dark); border-radius: 16px; padding: 14px 16px; display: grid; gap: 8px; }
+.q { border: 2px solid var(--purple); }
+.mapgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.mapgrid .note h3 { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div class="tag">HebiCAD · UI prototype · nothing implemented yet</div>
+    <h1>HebiCAD, in Hebiko's clothes</h1>
+    <p>This is HebiCAD with the same round black, grey, green and purple look as the new Hebiko: its own title bar, line icons drawn in code, and the bottom dock with a mode switch, tool column, categories and a strip. HebiCAD's four existing modes become the mode switch. <span class="dot" style="background:var(--green)"></span><b>Model</b> is green, because it changes the shape. <span class="dot" style="background:var(--purple)"></span><b>Paint</b>, <b>Nodes</b> and <b>Surface</b> are purple, because they change how it looks. Try it: click faces, drag the 3D view to orbit, switch modes, drag the panel edges.</p>
+  </header>
+
+  <div class="presets" role="group" aria-label="Window size">
+    <span class="lbl">Window size</span>
+    <button class="pill" data-p="desk" aria-pressed="true">Desktop</button>
+    <button class="pill" data-p="laptop" aria-pressed="false">Small laptop window</button>
+    <button class="pill" data-p="narrow" aria-pressed="false">Narrow window</button>
+  </div>
+
+  <div class="stage">
+    <div class="frame" id="frame" data-mode="model">
+      <div class="ui">
+        <div class="top bubble">
+          <span class="logo" id="logo"></span>
+          <button class="mbtn hamb" id="hamb" aria-label="Menus"></button>
+          <div class="menus" id="menus"></div>
+          <span class="drag" id="dragA" title="Drag to move the window · double-click to maximise"></span>
+          <span class="win-title"><b>HebiCAD</b><span id="fname"> · my_cat.glb •</span></span>
+          <span class="drag" id="dragB" title="Drag to move the window · double-click to maximise"></span>
+          <button class="tb" id="snapBtn" aria-pressed="false"></button>
+          <button class="tb side-btn" id="sideBtn" aria-pressed="false"></button>
+          <span class="wc-sep"></span>
+          <div class="wcs">
+            <button class="wc" id="wcMin" title="Minimise" aria-label="Minimise"></button>
+            <button class="wc" id="wcMax" title="Maximise" aria-label="Maximise"></button>
+            <button class="wc close" id="wcClose" title="Close (asks first if there are unsaved changes)" aria-label="Close"></button>
+          </div>
+        </div>
+
+        <div class="mid">
+          <div class="views" id="views">
+            <div class="sheet" id="sheet" hidden><div class="sheetmain" id="sheetMain"><canvas id="sheetTex" width="512" height="512" aria-label="Texture sheet: every face has its own area"></canvas></div></div>
+            <div class="lay" id="lay" hidden role="group" aria-label="Paint layout"><button id="layShowSheet" aria-pressed="true" title="Texture sheet big, 3D view as an inset">Sheet</button><button id="lay3d" aria-pressed="false" title="3D view big, texture in the side panel (today's layout)">3D</button></div>
+            <input type="file" id="imgIn" accept="image/*" hidden aria-label="Import an image">
+            <div class="sheet-hint" id="sheetHint" hidden><b id="sheetLabel"></b> · click a face area, or a face on the model, to select it · wheel zooms · Alt+click picks a colour</div>
+            <div class="vp" data-v="top"><canvas></canvas><button class="vlabel flip" data-flip="top" title="Click to flip to the opposite side">TOP</button></div>
+            <div class="vp" data-v="persp"><canvas></canvas><span class="vlabel">3D</span></div>
+            <div class="vp" data-v="front"><canvas></canvas><button class="vlabel flip" data-flip="front" title="Click to flip to the opposite side">FRONT</button></div>
+            <div class="vp" data-v="right"><canvas></canvas><button class="vlabel flip" data-flip="right" title="Click to flip to the opposite side">RIGHT</button></div>
+            <div class="status" id="status"></div>
+          </div>
+          <aside class="side bubble" id="side" hidden><div class="split" id="sideSplit" title="Drag to resize · double-click to reset"></div><div id="sideBody" style="display:contents"></div></aside>
+        </div>
+
+        <div class="dock bubble" id="dock">
+          <div class="dock-handle" id="dockHandle" title="Drag to resize the panel · double-click to reset"></div>
+          <div class="puck">
+            <div class="modes" id="modes"></div>
+            <div class="puck-row">
+              <button class="rb" id="quadBtn" title="Single / quad view (Space)" aria-label="Single or quad view"></button>
+              <button class="rb" id="frameBtn" title="Frame selection (F)" aria-label="Frame selection"></button>
+              <button class="rb" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+            </div>
+          </div>
+          <div class="tools" id="tools"></div>
+          <div class="cats" id="cats"></div>
+          <button class="tb tools-btn" id="toolsBtn" aria-pressed="false"></button>
+          <div class="strip" id="strip"></div>
+        </div>
+      </div>
+      <div class="tut bubble" id="tut" hidden></div>
+      <div class="card" id="card" hidden></div>
+      <div class="pop" id="pop" hidden></div>
+    </div>
+  </div>
+  <div class="cap" id="cap"></div>
+
+  <section style="display:grid;gap:12px">
+    <h2>How HebiCAD's modes fit the Hebiko layout</h2>
+    <p class="muted">Hebiko's Build / Decorate split doesn't fit a modeller. HebiCAD already has four modes switched with Tab, so those become the mode switch, in the same order. Every tool, category and pane below runs something HebiCAD already does.</p>
+    <div class="mapgrid" id="mapgrid"></div>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>What changes</h2>
+      <ul class="plain">
+        <li><b>Own title bar.</b> The purple bar with ◆ MESHCRAFT becomes a slim dark bubble: menus, app and file name, a Snap pop-over, then minimise, maximise and close drawn in the same style. Drag it to move the window, double-click to maximise, drag the window edges to resize. Close still asks before discarding unsaved changes. Hidden when running headless (tests).</li>
+        <li><b>One menu becomes five.</b> ◆ MESHCRAFT is split into File, Edit, Add, View and Help, like Hebiko. Edit and Add also list the right-click menu's actions, so they can be found without right-clicking. The right-click menu stays.</li>
+        <li><b>The bottom dock.</b> Mode switch on the left, then the tool column, categories and a strip. The mode tabs and selection-mode icons leave the title bar. The yellow <b>+</b> button becomes Model › Shapes: a strip of the eight primitives drawn by HebiCAD's own renderer, with a hover card.</li>
+        <li><b>Side panel only where it's needed.</b> Paint puts the texture in it, Nodes puts the preview and bake options there. Model and Surface don't use it, so the views get the room. Drag its edge to resize it.</li>
+        <li><b>Resizable and responsive.</b> Drag the dock's top edge, the side panel's edge or the bar after the categories; double-click resets. On small windows the side panel slides over the views and categories show icons only. On narrow windows the dock folds into two rows and the tools sit behind a Tools button.</li>
+        <li><b>Tool icons, not pixel art.</b> Every icon is a few lines and circles drawn in code, turned into a texture at the UI scale, as in Hebiko's <code>ui_icons.gd</code>. No image files. Labels, tooltips and hotkeys stay as they are.</li>
+      </ul>
+      <div class="note">
+        <h3>Nothing removed, nothing new without your OK</h3>
+        <ul class="plain">
+          <li>Every menu item, button, hotkey, mode and panel is still there (see the table). Tab and Shift+Tab still switch modes.</li>
+          <li>New only because this redesign asks for it: the own title bar and window buttons, the resizable dock and side panel, the hover card on shapes, the extra menu entries that repeat right-click actions, and (at your request) clicking a view's name to flip it to the opposite side: top ⇄ bottom, front ⇄ back, right ⇄ left.</li>
+          <li>Not added: a quad-view divider you can drag, an outliner, search. Say if you want any of them.</li>
+        </ul>
+      </div>
+    </section>
+    <section>
+      <h2>Your call on the retro look</h2>
+      <div class="note q">
+        <p>These parts of today's look would be replaced. Tell me which, if any, to keep.</p>
+        <ul class="plain">
+          <li><b>5×7 pixel font</b> (<code>pixel_font.gd</code>) → Hebiko's plain font at 15 px, scaled with the UI. Could stay as the font for the title only, or go entirely.</li>
+          <li><b>8×8 pixel-art icons</b> (<code>icon_button.gd</code>) → line icons drawn in code, as shown here.</li>
+          <li><b>Purple title bar and ink-outlined "key cap" buttons</b> → dark bubble title bar, round grey buttons with a green hover ring.</li>
+          <li><b>Purple 3D-view background</b> (<code>#4a3b6e</code>) → neutral dark grey, as shown. Could stay purple.</li>
+          <li><b>Yellow tooltips</b> → dark tooltips like Hebiko.</li>
+          <li><b>Kept as is:</b> the loud yellow selection in the 3D views, the coloured axis lines and the pixel-art texture view. They are part of modelling, not the UI chrome.</li>
+        </ul>
+      </div>
+      <h2>Where every current control goes</h2>
+      <div class="tablewrap"><table><thead><tr><th>Today</th><th>In the new layout</th></tr></thead><tbody id="moves"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+const ICON = {
+  cube:'<path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  brush:'<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 2-1 3-2 4 4 0 9-1 9-6z"/>',
+  nodes:'<rect x="2" y="4" width="7" height="6" rx="1.5"/><rect x="15" y="14" width="7" height="6" rx="1.5"/><path d="M9 7c5 0 1 10 6 10"/>',
+  surface:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  vert:'<path d="M6 6h12v12H6z" opacity=".4"/><circle cx="6" cy="6" r="2.3" fill="currentColor"/><circle cx="18" cy="6" r="2.3" fill="currentColor"/><circle cx="6" cy="18" r="2.3" fill="currentColor"/><circle cx="18" cy="18" r="2.3" fill="currentColor"/>',
+  edge:'<path d="M6 6h12v12H6z" opacity=".4"/><path d="M5 18h14" stroke-width="3.5"/>',
+  face:'<path d="M6 6h12v12H6z" fill="currentColor" fill-opacity=".45"/>',
+  move:'<path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  rotate:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
+  scale:'<rect x="3" y="11" width="10" height="10" rx="1"/><path d="M13 11 21 3M15 3h6v6"/>',
+  extrude:'<path d="M4 20h12v-6H4z"/><path d="M10 14V4M7 7l3-3 3 3"/>',
+  bevel:'<path d="M4 20V11l7-7h9"/><path d="M4 11h7V4" opacity=".45"/>',
+  bridge:'<path d="M3 7h5M16 7h5M3 17h5M16 17h5"/><path d="M8 7c3 3 5 3 8 0M8 17c3-3 5-3 8 0"/>',
+  combine:'<rect x="3" y="3" width="10" height="10" rx="1"/><rect x="11" y="11" width="10" height="10" rx="1"/>',
+  merge:'<path d="M4 4l8 8 8-8M12 12v8"/>',
+  flip:'<path d="M12 3v18"/><path d="M9 7 4 12l5 5zM15 7l5 5-5 5z"/>',
+  weld:'<circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/><path d="M3 12h2.5M18.5 12H21M10.5 12h3"/>',
+  dup:'<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+  del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  pencil:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+  bucket:'<path d="M5 11 12 4l7 7-7 7z"/><path d="M5 11h14"/><path d="M20.5 16c0 1.7-.8 2.5-1.5 2.5s-1.5-.8-1.5-2.5l1.5-2.5z"/>',
+  facefill:'<path d="M5 5h14v14H5z"/><path d="M5 12l7-7M5 19 19 5M12 19l7-7"/>',
+  picker:'<path d="M15 3.5l5.5 5.5-2.5 1-8 8H6v-4l8-8z"/><path d="M4 20l2-2"/>',
+  uv:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+  unwrap:'<path d="M8 3h8v6h5v6h-5v6H8v-6H3V9h5z"/>',
+  shapes:'<circle cx="8" cy="15" r="5"/><path d="M13 3h8v8h-8z"/>',
+  quad:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/>',
+  single:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="2"/>',
+  palette:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5" fill="currentColor"/>',
+  texture:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  gen:'<circle cx="12" cy="12" r="4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
+  mod:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  preset:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+  transp:'<rect x="3" y="3" width="12" height="12" rx="1"/><rect x="9" y="9" width="12" height="12" rx="1" stroke-dasharray="2 2.5"/>',
+  reflect:'<circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 4-3"/>',
+  falloff:'<circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="5.5" opacity=".6"/><circle cx="12" cy="12" r="9" opacity=".3"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  grid:'<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  focus:'<circle cx="12" cy="12" r="3"/><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
+  panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  tools:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  bake:'<path d="M12 3v11M7 9l5 5 5-5"/><rect x="3" y="17" width="18" height="4" rx="1"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  wmin:'<path d="M6 12h12"/>', wmax:'<rect x="6" y="6" width="12" height="12" rx="3"/>',
+  wrestore:'<rect x="5" y="9" width="10" height="10" rx="2.5"/><path d="M9 9V7.5A2.5 2.5 0 0 1 11.5 5H16.5A2.5 2.5 0 0 1 19 7.5V12.5A2.5 2.5 0 0 1 16.5 15H15"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
+};
+const svg = (n, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
+const $ = id => document.getElementById(id);
+const frame = $('frame');
+
+/* ================= tiny flat-shaded renderer (stands in for HebiCAD's own views) ================= */
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const add3 = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const mul = (a, k) => [a[0]*k, a[1]*k, a[2]*k];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+let LIGHT = norm([0.4, 0.85, 0.5]);
+const setLight = v => { LIGHT = norm(v); };
+
+function mesh() { return { v: [], f: [] }; }
+function box(m, c, s, col, obj) {
+  const b = m.v.length;
+  for (let i = 0; i < 8; i++) m.v.push([c[0] + (i & 1 ? .5 : -.5) * s[0], c[1] + (i & 2 ? .5 : -.5) * s[1], c[2] + (i & 4 ? .5 : -.5) * s[2]]);
+  for (const q of [[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]]) m.f.push({ v: q.map(i => i + b), c: col, obj });
+}
+function pyramid(m, c, s, h, col, obj) {
+  const b = m.v.length;
+  m.v.push([c[0]-s, c[1], c[2]-s], [c[0]+s, c[1], c[2]-s], [c[0]+s, c[1], c[2]+s], [c[0]-s, c[1], c[2]+s], [c[0], c[1]+h, c[2]]);
+  for (const q of [[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]) m.f.push({ v: q.map(i => i + b), c: col, obj });
+}
+function prism(m, n, r, h, col, rot = 0) {
+  const b = m.v.length;
+  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; m.v.push([Math.cos(a) * r, k ? h/2 : -h/2, Math.sin(a) * r]); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; m.f.push({ v: [b+i, b+j, b+n+j, b+n+i], c: col, obj: 0 }); }
+  m.f.push({ v: [...Array(n).keys()].map(i => b + i), c: col, obj: 0 }, { v: [...Array(n).keys()].map(i => b + n + i), c: col, obj: 0 });
+}
+function sphere(m, n, rings, r, col) {
+  const b = m.v.length;
+  for (let j = 0; j <= rings; j++) { const p = j / rings * Math.PI; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; m.v.push([Math.sin(p) * Math.cos(a) * r, Math.cos(p) * r, Math.sin(p) * Math.sin(a) * r]); } }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) { const i2 = (i + 1) % n; m.f.push({ v: [b + j*n + i, b + j*n + i2, b + (j+1)*n + i2, b + (j+1)*n + i], c: col, obj: 0 }); }
+}
+
+// The example model: the tutorial's chunky cat (body, head, ears, legs, tail).
+const ORANGE = '#d9774a', CREAM = '#fff1c1', PINK = '#f0b3d6';
+const CAT = mesh();
+const OBJ_NAMES = [];
+function part(name, fn) { OBJ_NAMES.push(name); fn(OBJ_NAMES.length - 1); }
+// Same sizes and positions as tutorial.gd's SHOW ME steps: Y up, the cat faces +Z (its head is in front).
+part('Body', o => box(CAT, [0, .7, 0], [.9, .8, 1.4], ORANGE, o));
+part('Head', o => box(CAT, [0, 1.25, .85], [1.0, .85, .85], ORANGE, o));
+part('Ear L', o => pyramid(CAT, [-.3, 1.675, .85], .15, .35, PINK, o));
+part('Ear R', o => pyramid(CAT, [.3, 1.675, .85], .15, .35, PINK, o));
+for (const [x, z] of [[-.3, .5], [-.3, -.5], [.3, .5], [.3, -.5]]) part('Leg', o => box(CAT, [x, .2, z], [.28, .4, .28], CREAM, o));
+part('Tail', o => { box(CAT, [0, .95, -.75], [.2, .2, .2], ORANGE, o); box(CAT, [0, 1.275, -.75], [.2, .45, .2], ORANGE, o); box(CAT, [0, 1.7, -.81], [.2, .4, .2], ORANGE, o); });
+CAT.f.forEach(f => {
+  const cy = f.v.reduce((s, i) => s + CAT.v[i][1], 0) / f.v.length;
+  f.o = Math.round(Math.min(100, cy * 48)); f.r = Math.round(Math.max(0, 100 - cy * 55));
+});
+const TARGET = [0, 0.95, 0.1];
+
+function camFor(view, w, h, st) {
+  const s = Math.min(w, h) / 2.8 * st.zoom;
+  const fl = st.flip;
+  switch (view) {
+    case 'top': return fl ? { ortho: true, R: [1,0,0], U: [0,0,1], F: [0,-1,0], s, t: TARGET } : { ortho: true, R: [1,0,0], U: [0,0,-1], F: [0,1,0], s, t: TARGET };
+    case 'front': return fl ? { ortho: true, R: [-1,0,0], U: [0,1,0], F: [0,0,-1], s, t: TARGET } : { ortho: true, R: [1,0,0], U: [0,1,0], F: [0,0,1], s, t: TARGET };
+    case 'right': return fl ? { ortho: true, R: [0,0,1], U: [0,1,0], F: [-1,0,0], s, t: TARGET } : { ortho: true, R: [0,0,-1], U: [0,1,0], F: [1,0,0], s, t: TARGET };
+    default: {
+      const y = st.yaw, p = st.pitch;
+      const F = [Math.cos(p) * Math.sin(y), Math.sin(p), Math.cos(p) * Math.cos(y)];
+      const R = [Math.cos(y), 0, -Math.sin(y)];
+      return { ortho: false, R, U: cross(F, R), F, t: TARGET, dist: 5 / st.zoom, f: Math.min(w, h) * 1.25 };
+    }
+  }
+}
+function project(cam, p, w, h) {
+  if (cam.ortho) { const q = sub(p, cam.t); return [w/2 + dot(q, cam.R) * cam.s, h/2 - dot(q, cam.U) * cam.s, dot(q, cam.F)]; }
+  const d = sub(p, add3(cam.t, mul(cam.F, cam.dist))); const z = -dot(d, cam.F);
+  if (z < 0.05) return null;
+  return [w/2 + dot(d, cam.R) / z * cam.f, h/2 - dot(d, cam.U) / z * cam.f, -z];
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${Math.min(255, ((n >> 16) & 255) * k) | 0},${Math.min(255, ((n >> 8) & 255) * k) | 0},${Math.min(255, (n & 255) * k) | 0})`;
+}
+const heat = v => `hsl(${220 - v * 2.2} 72% 55%)`;
+
+function drawGrid(ctx, cam, w, h, view) {
+  ctx.lineWidth = 1;
+  if (cam.ortho) {
+    const step = 0.25 * cam.s, ox = w/2 - dot(cam.t, cam.R) * cam.s, oy = h/2 + dot(cam.t, cam.U) * cam.s;
+    for (let i = -40; i <= 40; i++) {
+      const x = ox + i * step, y = oy + i * step;
+      ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.08)';
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    const ax = { top: ['#d94040', '#4070e6'], front: ['#d94040', '#40a640'], right: ['#4070e6', '#40a640'] }[view];
+    ctx.strokeStyle = ax[1]; ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+    ctx.strokeStyle = ax[0]; ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+  } else {
+    for (let i = -8; i <= 8; i++) for (const ax of [0, 1]) {
+      const a = ax ? [i * .25, 0, -2] : [-2, 0, i * .25], b = ax ? [i * .25, 0, 2] : [2, 0, i * .25];
+      const pa = project(cam, a, w, h), pb = project(cam, b, w, h); if (!pa || !pb) continue;
+      ctx.strokeStyle = i === 0 ? (ax ? '#4070e6' : '#d94040') : 'rgba(255,255,255,.07)';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+    }
+  }
+}
+/* Per-face surface look. Each face has its own light, transparency and reflectivity, and each has a direction.
+   A circle pulled one way makes the property point the other way (left pulls it right, up pulls it down). */
+const dirOf = (f, key) => f[key] ? [-f[key][0], -f[key][1]] : null;
+const rgbaFor = (hex, k, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${Math.min(255, ((n >> 16) & 255) * k) | 0},${Math.min(255, ((n >> 8) & 255) * k) | 0},${Math.min(255, (n & 255) * k) | 0},${a})`; };
+const faceMap = pts => { const L = pts.length >= 4 ? 3 : 2; return (a, b) => [pts[0][0] + a * (pts[1][0] - pts[0][0]) + b * (pts[L][0] - pts[0][0]), pts[0][1] + a * (pts[1][1] - pts[0][1]) + b * (pts[L][1] - pts[0][1])]; };
+function lightK(it) { const p = dirOf(it.f, 'ld'); if (!p) return it.k; const m = Math.min(1, Math.hypot(p[0], p[1])); return 0.4 + 0.65 * Math.sqrt(1 - m * m); }
+function surfaceFill(ctx, it, opts) {
+  if (!opts.surface) return shade(it.f.c, it.k);
+  const kk = lightK(it), T = (it.f.o || 0) / 100, p = dirOf(it.f, 'od'), m = p ? Math.min(1, Math.hypot(p[0], p[1])) : 0, al = v => 1 - v * 0.85;
+  if (!p || m < 0.02 || T === 0) return rgbaFor(it.f.c, kk, al(T));
+  const F = faceMap(it.pts), A = F(.5 - p[0] / 2, .5 - p[1] / 2), B = F(.5 + p[0] / 2, .5 + p[1] / 2), g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+  g.addColorStop(0, rgbaFor(it.f.c, kk, al(T * (1 - m)))); g.addColorStop(1, rgbaFor(it.f.c, kk, al(T)));  // more see-through toward the side it points to
+  return g;
+}
+function surfaceSheen(ctx, it) {
+  const R = (it.f.r || 0) / 100; if (R <= 0) return; const p = dirOf(it.f, 'rd'), pts = it.pts;
+  if (!p) { ctx.fillStyle = `rgba(255,255,255,${Math.pow(Math.max(0, dot(it.n, LIGHT)), 6) * R * .8})`; ctx.fill(); return; }
+  const F = faceMap(pts), C = F(.5 + p[0] * .4, .5 + p[1] * .4), L = pts.length >= 4 ? 3 : 2;
+  const size = Math.max(Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), Math.hypot(pts[L][0] - pts[0][0], pts[L][1] - pts[0][1]));
+  ctx.save(); ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.clip();
+  const g = ctx.createRadialGradient(C[0], C[1], 0, C[0], C[1], Math.max(2, size * (0.8 - 0.55 * R)));
+  g.addColorStop(0, `rgba(255,255,255,${0.95 * R})`); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(C[0] - size * 2, C[1] - size * 2, size * 4, size * 4);
+  if (R > 0.95) {  // full reflectivity: a polished, mirror-like sheen across the whole face (tiles, polished metal)
+    const d = Math.hypot(p[0], p[1]) > 0.05 ? p : [0.7, 0.7], A = F(.5 - d[0] / 2, .5 - d[1] / 2), B = F(.5 + d[0] / 2, .5 + d[1] / 2), g2 = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+    g2.addColorStop(0, 'rgba(255,255,255,.55)'); g2.addColorStop(.45, 'rgba(255,255,255,.08)'); g2.addColorStop(.55, 'rgba(255,255,255,.4)'); g2.addColorStop(1, 'rgba(255,255,255,.05)');
+    ctx.fillStyle = g2; ctx.fillRect(C[0] - size * 2, C[1] - size * 2, size * 4, size * 4);
+  }
+  ctx.restore();
+}
+function render(cv, m, cam, opts = {}) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return [];
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = opts.bg || '#26262d'; ctx.fillRect(0, 0, w, h);
+  if (opts.grid) drawGrid(ctx, cam, w, h, opts.view);
+  const P = m.v.map(p => project(cam, p, w, h));
+  const list = [];
+  m.f.forEach((f, fi) => {
+    const pts = f.v.map(i => P[i]); if (pts.some(p => !p)) return;
+    const n = norm(cross(sub(m.v[f.v[1]], m.v[f.v[0]]), sub(m.v[f.v[2]], m.v[f.v[0]])));
+    list.push({ fi, f, pts, n, d: pts.reduce((s, p) => s + p[2], 0) / pts.length, k: 0.55 + 0.5 * Math.abs(dot(n, LIGHT)) });
+  });
+  list.sort((a, b) => a.d - b.d);
+  ctx.lineJoin = 'round';
+  for (const it of list) {
+    ctx.beginPath(); it.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = surfaceFill(ctx, it, opts);
+
+    ctx.fill(); ctx.globalAlpha = 1;
+    if (opts.surface) surfaceSheen(ctx, it);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    if (it.f.eyes) drawEyes(ctx, it.pts);
+    // Selection is drawn in depth order too, so faces hidden behind the model stay hidden.
+    if (opts.sel && opts.sel.has(it.fi)) drawSel(ctx, it, opts.selMode);
+  }
+  return list;
+}
+// The tutorial's pixel-art face, mapped onto the head's front face (corners: -x-y, +x-y, +x+y, -x+y).
+function drawEyes(ctx, pts) {
+  const at = (u, v) => { const a = [pts[0][0] + (pts[1][0] - pts[0][0]) * u, pts[0][1] + (pts[1][1] - pts[0][1]) * u], b = [pts[3][0] + (pts[2][0] - pts[3][0]) * u, pts[3][1] + (pts[2][1] - pts[3][1]) * u]; return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; };
+  const quad = (u0, v0, u1, v1, col) => { ctx.beginPath(); [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => { const p = at(u, v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  quad(.22, .52, .36, .7, '#1b1f2b'); quad(.64, .52, .78, .7, '#1b1f2b');
+  quad(.44, .36, .56, .46, '#d1424f'); quad(.36, .26, .64, .3, '#5c2a1e');
+}
+function drawSel(ctx, it, mode) {
+  ctx.strokeStyle = '#ffcf4a';
+  {
+    ctx.beginPath(); it.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    if (mode === 'face' || mode === 'obj') { ctx.fillStyle = mode === 'face' ? 'rgba(255,207,74,.55)' : 'rgba(255,207,74,.22)'; ctx.fill(); }
+    if (mode !== 'vert') { ctx.lineWidth = mode === 'edge' ? 5 : 2.5; ctx.strokeStyle = 'rgba(20,18,24,.8)'; if (mode === 'edge') ctx.stroke(); ctx.lineWidth = mode === 'edge' ? 3 : 2.5; ctx.strokeStyle = '#ffcf4a'; ctx.stroke(); }
+    if (mode === 'vert') for (const p of it.pts) { ctx.fillStyle = '#141218'; ctx.fillRect(p[0]-5, p[1]-5, 10, 10); ctx.fillStyle = '#ffcf4a'; ctx.fillRect(p[0]-4, p[1]-4, 8, 8); }
+    if (mode === 'face') { const c = it.pts.reduce((s, p) => [s[0] + p[0] / it.pts.length, s[1] + p[1] / it.pts.length], [0, 0]); ctx.fillStyle = '#141218'; ctx.fillRect(c[0]-3, c[1]-3, 6, 6); }
+  }
+}
+function hit(list, x, y) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const pts = list[i].pts; let inside = false;
+    for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) {
+      if ((pts[a][1] > y) !== (pts[b][1] > y) && x < (pts[b][0] - pts[a][0]) * (y - pts[a][1]) / (pts[b][1] - pts[a][1]) + pts[a][0]) inside = !inside;
+    }
+    if (inside) return list[i];
+  }
+  return null;
+}
+
+/* ================= state ================= */
+const S = {
+  mode: 'model', selMode: 'face', tool: 'move', single: false, singleView: 'persp',
+  cat: { model: 'Shapes', paint: 'Palette', nodes: 'Graph', surface: 'Transparency' },
+  paintTool: 'pencil', color: '#d9774a', brush: 1, snap: true, step: 0.25,
+  heat: true, surfVal: 50, live: false, strength: 100, radius: 2.0, curve: 'Smooth', invert: false,
+  perFace: true, palSnap: false, preset: 'Bricks', maxed: false, sheet: true, paint3d: true,
+};
+const cams = { top: { zoom: 1 }, persp: { zoom: 1, yaw: 0.85, pitch: 0.42 }, front: { zoom: 1 }, right: { zoom: 1 } };
+const sel = new Set(); CAT.f.forEach((f, i) => { if (f.obj === 1 && i === 11) sel.add(i); });  // the head's front face (+Z)
+CAT.f[11].eyes = true;
+const lists = {};
+const PALETTE = ["1b1f2b","3a4157","6b7591","a9b1c6","e9ecf2","ffffff","3d3a36","7a756c","5c2a1e","9c4a2f","d9774a","f2a65a","f7d488","fff1c1","6e5a4a","a8896c","2f4a2a","467a3c","79b55b","b8dd8a","1f3b5c","2f6fb0","58a6e6","a7d8f5","4a2a5c","7d4fa3","b98ad9","f0b3d6","8c2335","d1424f","f28079","d8c3a5"];
+
+const MODES = [
+  { id: 'model', name: 'Model', icon: 'cube', tip: 'Model (Tab): four views, shapes, mesh tools' },
+  { id: 'paint', name: 'Paint', icon: 'brush', tip: 'Paint (Tab): pencil, bucket, face colour, picker, UVs' },
+  { id: 'nodes', name: 'Nodes', icon: 'nodes', tip: 'Nodes (Tab): build a texture from a node graph' },
+  { id: 'surface', name: 'Surface', icon: 'surface', tip: 'Surface (Tab): transparency and reflectivity per face' },
+];
+const TOOLS = {
+  model: [['vert','Vertex (1)','sm'],['edge','Edge (2)','sm'],['face','Face (3)','sm'],['cube','Object (4)','sm:obj'],'|',['move','Move (G) · or just drag'],['rotate','Rotate (R)'],['scale','Scale (T)'],'|',['dup','Duplicate (Ctrl+D)'],['del','Delete (X)'],['redo','Redo (Ctrl+Y)']],
+  paint: [['pencil','Pencil (B)','pt'],['bucket','Bucket (G)','pt'],['facefill','Face colour (C)','pt'],['picker','Picker (I, or Alt+click)','pt'],['uv','UVs (V)','pt'],['unwrap','Unwrap (U)'],'|',['redo','Redo (Ctrl+Y)']],
+  nodes: [['del','Delete node (Delete)'],['redo','Redo (Ctrl+Y)']],
+  surface: [['focus','Origin to selection'],['redo','Redo (Ctrl+Y)']],
+};
+const CATS = {
+  model: [['Shapes','shapes','Add a shape. Replaces the yellow + button.'],['Mesh tools','extrude','Extrude, bevel, bridge, combine, merge, flip, weld'],['View','quad','Quad / single view, frame, reset cameras']],
+  paint: [['Palette','palette','32 colours, current colour, brush size'],['Texture','texture','Size, pixel art / smooth, import, export, clear'],['UVs','uv','Unwrap, fill, rotate, flip, plain']],
+  nodes: [['Graph','nodes','The node graph'],['Generators','gen','Add a generator node'],['Modifiers','mod','Add a modifier node'],['Presets','preset','Load a preset graph']],
+  surface: [['Light','light','Aim the light on each face individually'],['Transparency','transp','Per-face transparency, 0 to 100, and which way it points'],['Reflectivity','reflect','Per-face reflectivity, 0 (matte) to 100 (polished mirror), and where the shine sits']],
+};
+const SHAPES = [
+  ['Cube', m => box(m, [0,0,0], [1,1,1], '#d9774a', 0), '8 verts · 6 faces'],
+  ['Plane', m => { const b = m.v.length; m.v.push([-.6,0,-.6],[.6,0,-.6],[.6,0,.6],[-.6,0,.6]); m.f.push({ v: [b,b+1,b+2,b+3], c: '#79b55b', obj: 0 }); }, '4 verts · 1 face'],
+  ['Pyramid', m => pyramid(m, [0,-.45,0], .55, 1, '#f7d488', 0), '5 verts · 5 faces'],
+  ['Prism', m => prism(m, 3, .62, 1, '#58a6e6', -Math.PI/2), '6 verts · 5 faces'],
+  ['Pentagonal prism', m => prism(m, 5, .6, 1, '#b98ad9', -Math.PI/2), '10 verts · 7 faces'],
+  ['Hex prism', m => prism(m, 6, .6, 1, '#f28079'), '12 verts · 8 faces'],
+  ['Cylinder', m => prism(m, 12, .55, 1.05, '#a9b1c6'), '24 verts · 14 faces'],
+  ['Sphere', m => sphere(m, 10, 6, .62, '#f2a65a'), '50 verts · 60 faces'],
+];
+const GENS = ['Colour','Checker','Stripes','Bricks','Hex tiles','Shape','Dots','Gradient','Noise','Voronoi'];
+const MODS = ['Repeat','Transform','Mix','Math','Colour ramp','Threshold','Invert','Posterize'];
+const PRESETS = ['Bricks','Checker Floor','Stone','Wood','Hex Tiles','Star Badge'];
+let nodes = [ { n: 'Bricks', s: 'gen · per-brick variation', x: 18, y: 18 }, { n: 'Colour ramp', s: 'mod · 4 stepped bands', x: 170, y: 52 }, { n: 'Output', s: 'to the texture', x: 322, y: 22 } ];
+let activeNode = 0;
+
+/* ================= menus ================= */
+const MENUS = {
+  File: [['New','Ctrl+N'],['Open…','Ctrl+O'],['Save','Ctrl+S'],['Save As…','Ctrl+Shift+S'],0,['Import Texture…',''],['Export Texture PNG…',''],0,['Quit','Ctrl+Q']],
+  Edit: [['Undo','Ctrl+Z'],['Redo','Ctrl+Y'],0,['Move','G'],['Rotate','R'],['Scale','T'],['Extrude','Ctrl+E'],['Bevel','Ctrl+B'],['Bridge','Ctrl+Shift+B'],['Combine Objects','Ctrl+J'],['Merge Vertices','M'],['Flip Normals','N'],['Weld by Distance',''],['Duplicate','Ctrl+D'],['Delete','X'],0,['Select All','Ctrl+A']],
+  Add: SHAPES.map(s => [s[0], '']),
+  View: [['Single / Quad View','Space'],['Frame Selection','F'],['Reset Cameras',''],0,['Next Mode','Tab'],['Previous Mode','Shift+Tab']],
+  Help: [['Shortcuts…','F1'],['Cat Tutorial (with the Godot plush)','F2']],
+};
+$('menus').innerHTML = Object.keys(MENUS).map(k => `<button class="mbtn" data-menu="${k}">${k}</button>`).join('');
+$('logo').innerHTML = svg('cube', 20);
+$('hamb').innerHTML = svg('menu');
+const pop = $('pop');
+function openPop(anchor, html, alignRight) {
+  pop.innerHTML = html; pop.hidden = false;
+  const fr = frame.getBoundingClientRect(), r = anchor.getBoundingClientRect();
+  let x = r.left - fr.left, y = r.bottom - fr.top + 6;
+  pop.style.left = '0px'; pop.style.top = '0px';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  if (alignRight) x = r.right - fr.left - pw;
+  if (y + ph > fr.height - 8) y = Math.max(8, r.top - fr.top - ph - 6);
+  pop.style.left = Math.max(8, Math.min(x, fr.width - pw - 8)) + 'px'; pop.style.top = y + 'px';
+}
+const menuHTML = k => `<h4>${k}</h4><div class="menu-list">${MENUS[k].map(it => it ? `<div data-act="${it[0]}">${it[0]}<kbd>${it[1]}</kbd></div>` : '<hr>').join('')}</div>`;
+$('menus').addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (b) openPop(b, menuHTML(b.dataset.menu)); });
+$('hamb').onclick = () => openPop($('hamb'), Object.keys(MENUS).map(menuHTML).join(''));
+pop.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act; pop.hidden = true;
+  if (act.startsWith('Cat Tutorial')) return toggleTut();
+  if (act === 'Single / Quad View') return toggleSingle();
+  if (act === 'Next Mode') return setMode(MODES[(MODES.findIndex(m => m.id === S.mode) + 1) % 4].id);
+  if (act === 'Previous Mode') return setMode(MODES[(MODES.findIndex(m => m.id === S.mode) + 3) % 4].id);
+  if (SHAPES.some(s => s[0] === act)) return flash(`Added a ${act.toLowerCase()} at the origin`);
+  flash(`${act}: runs the same action as today`);
+});
+document.addEventListener('pointerdown', e => {
+  if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-menu],#hamb,#snapBtn')) pop.hidden = true;
+  if (frame.classList.contains('tools-open') && !e.target.closest('#tools,#toolsBtn')) { frame.classList.remove('tools-open'); $('toolsBtn').setAttribute('aria-pressed', 'false'); }
+});
+
+/* snap pop-over */
+const STEPS = [0.05, 0.1, 0.125, 0.25, 0.5, 1.0];
+function snapLabel() { $('snapBtn').innerHTML = `${svg('grid', 16)}<span class="tx">${S.snap ? 'Grid ' + S.step : 'Grid off'}</span>`; $('snapBtn').setAttribute('aria-pressed', S.snap); $('snapBtn').title = 'Grid snap (hold Ctrl to flip while dragging)'; }
+function snapPop() {
+  openPop($('snapBtn'), `<h4>Snap</h4><div class="row"><span>Snap to grid</span><button class="sw" id="snapSw" aria-pressed="${S.snap}" aria-label="Snap to grid"></button></div>
+  <h4>Grid step</h4><div class="chips">${STEPS.map(s => `<button class="chip" data-step="${s}" aria-pressed="${S.snap && s === S.step}">${s}</button>`).join('')}</div>
+  <span class="muted" style="font-size:12px">Hold Ctrl while dragging to flip snap.</span>`, true);
+  $('snapSw').onclick = () => { S.snap = !S.snap; snapLabel(); snapPop(); };
+  pop.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { S.step = +b.dataset.step; S.snap = true; snapLabel(); snapPop(); });
+}
+$('snapBtn').onclick = () => pop.hidden ? snapPop() : (pop.hidden = true);
+snapLabel();
+
+/* window buttons */
+$('wcMin').innerHTML = svg('wmin', 14); $('wcClose').innerHTML = svg('close', 14);
+function maxIcon() { $('wcMax').innerHTML = svg(S.maxed ? 'wrestore' : 'wmax', 14); $('wcMax').title = S.maxed ? 'Restore' : 'Maximise'; }
+maxIcon();
+const toggleMax = () => { S.maxed = !S.maxed; maxIcon(); flash(S.maxed ? 'Maximised (double-click the title bar to restore)' : 'Restored'); };
+$('wcMax').onclick = toggleMax; $('dragA').ondblclick = toggleMax; $('dragB').ondblclick = toggleMax;
+$('wcMin').onclick = () => { frame.classList.add('mini'); setTimeout(() => frame.classList.remove('mini'), 700); };
+$('wcClose').onclick = () => flash('Close: "The current model has unsaved changes. Discard them?" as today');
+
+/* ================= dock ================= */
+function setMode(m) {
+  S.mode = m; frame.dataset.mode = m;
+  if (m !== 'model' && S.selMode !== 'face') S.selMode = 'face';
+  buildModes(); buildTools(); buildCats(); buildStrip(); buildSide(); layoutViews(); updateStatus(); drawAll();
+}
+function buildModes() {
+  $('modes').innerHTML = MODES.map(m => `<button class="mode" data-m="${m.id}" aria-pressed="${S.mode === m.id}" title="${m.tip}">${svg(m.icon)}<span class="tx">${m.name}</span><span class="grpdot" style="background:${m.id === 'model' ? 'var(--green)' : 'var(--purple)'}"></span></button>`).join('');
+}
+$('modes').addEventListener('click', e => { const b = e.target.closest('.mode'); if (b) setMode(b.dataset.m); });
+function buildTools() {
+  $('tools').innerHTML = TOOLS[S.mode].map((t, i) => {
+    if (t === '|') return '<div class="sepl"></div>';
+    let on = false;
+    if (t[2] === 'sm') on = S.selMode === t[0];
+    if (t[2] === 'sm:obj') on = S.selMode === 'obj';
+    if (t[2] === 'pt') on = S.paintTool === t[0];
+    if (t[2] === 'heat') on = S.heat;
+    if (!t[2] && S.mode === 'model' && ['move','rotate','scale'].includes(t[0])) on = S.tool === t[0];
+    return `<button class="rb" data-i="${i}" title="${t[1]}" aria-label="${t[1]}" aria-pressed="${on}">${svg(t[0])}</button>`;
+  }).join('');
+}
+$('tools').addEventListener('click', e => {
+  const b = e.target.closest('.rb'); if (!b) return;
+  const t = TOOLS[S.mode][+b.dataset.i];
+  if (t[2] === 'sm') S.selMode = t[0];
+  else if (t[2] === 'sm:obj') { S.selMode = 'obj'; const objs = new Set([...sel].map(i => CAT.f[i].obj)); sel.clear(); CAT.f.forEach((f, i) => objs.has(f.obj) && sel.add(i)); }
+  else if (t[2] === 'pt') S.paintTool = t[0];
+  else if (t[2] === 'heat') S.heat = !S.heat;
+  else if (['move','rotate','scale'].includes(t[0])) S.tool = t[0];
+  else flash(`${t[1]}: same action as today`);
+  buildTools(); updateStatus(); drawAll(); drawTex();
+});
+$('toolsBtn').innerHTML = `${svg('tools', 16)}Tools`;
+$('toolsBtn').onclick = () => { const on = frame.classList.toggle('tools-open'); $('toolsBtn').setAttribute('aria-pressed', on); };
+function buildCats() {
+  $('cats').innerHTML = CATS[S.mode].map(c => `<button class="cat" data-c="${c[0]}" title="${c[2]}" aria-pressed="${S.cat[S.mode] === c[0]}">${svg(c[1], 22)}<span class="tx">${c[0]}</span></button>`).join('') + '<div class="split" id="catSplit" title="Drag to resize · double-click to reset"></div>';
+  bindSplit($('catSplit'), 'x', v => { frame.classList.add('cat-custom'); frame.style.setProperty('--cat', Math.max(44, Math.min(110, v)) + 'px'); },
+    () => parseFloat(getComputedStyle(frame).getPropertyValue('--cat')) || 70, () => { frame.classList.remove('cat-custom'); frame.style.removeProperty('--cat'); });
+}
+$('cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (!b) return; S.cat[S.mode] = b.dataset.c; buildCats(); buildStrip(); updateStatus(); drawAll(); });
+
+function slider(id, label, min, max, step, val, fmt = v => v) {
+  return `<label class="slider" for="${id}"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}O">${fmt(val)}</output></label>`;
+}
+function bindSlider(id, fn, fmt = v => v) { const el = $(id); if (!el) return; el.oninput = () => { $(id + 'O').textContent = fmt(+el.value); fn(+el.value); }; }
+function chipBtns(list, attr) { return `<div class="chips">${list.map(l => `<button class="chip" data-${attr}="${l[0]}" title="${l[2] || ''}">${l[1] ? svg(l[1], 15) : ''}${l[0]}${l[3] ? ` <span class="k">${l[3]}</span>` : ''}</button>`).join('')}</div>`; }
+
+function buildStrip() {
+  const c = S.cat[S.mode], st = $('strip');
+  const head = (t, hint) => `<div class="strip-h"><h3>${t}</h3><span class="hint">${hint}</span></div>`;
+  if (S.mode === 'model' && c === 'Shapes') {
+    st.innerHTML = head('Shapes', 'Click to add at the origin · or right-click a view › Add Shape') + `<div class="grid" id="grid">${SHAPES.map((s, i) => `<button class="item" data-s="${i}" aria-label="Add ${s[0]}"><canvas width="160" height="160"></canvas><span>${s[0]}</span></button>`).join('')}</div>`;
+    st.querySelectorAll('.item').forEach(b => { const m = mesh(); SHAPES[+b.dataset.s][1](m); renderThumb(b.querySelector('canvas'), m); });
+  } else if (S.mode === 'model' && c === 'Mesh tools') {
+    st.innerHTML = head('Mesh tools', 'Same actions as the right-click menu') + `<div class="pane">
+      <div class="grp"><b>Shape</b>${chipBtns([['Extrude','extrude','Faces','Ctrl+E'],['Bevel','bevel','Wheel = segments','Ctrl+B'],['Bridge','bridge','Two loops or faces','Ctrl+Shift+B']], 'op')}</div>
+      <div class="grp"><b>Clean up</b>${chipBtns([['Combine','combine','Objects into one','Ctrl+J'],['Merge','merge','Vertices','M'],['Flip','flip','Normals','N'],['Weld','weld','By distance','']], 'op')}</div>
+      <div class="grp"><b>Faces</b>${chipBtns([['Colour faces','facefill','Flat colour','C'],['Select all','face','','Ctrl+A']], 'op')}</div></div>`;
+  } else if (S.mode === 'model' && c === 'View') {
+    st.innerHTML = head('View', 'RMB / MMB drag orbits or pans · wheel zooms') + `<div class="pane">
+      <div class="grp"><b>Layout</b>${chipBtns([['Single / quad','quad','','Space'],['Frame selection','focus','','F'],['Reset cameras','rotate','','']], 'op')}</div>
+      <div class="grp"><b>Nudge</b><span class="muted" style="font-size:12px">WASD / arrows: one grid step in the view under the mouse<br>PgUp / PgDn: in depth</span></div></div>`;
+  } else if (S.mode === 'paint' && c === 'Palette') {
+    st.innerHTML = head('Palette', 'Double-click a colour to apply it to the selected faces') + `<div class="pane" style="align-items:center">
+      <button class="curcol" id="curcol" title="Current colour (click for any colour)" style="background:${S.color}"></button>
+      <div class="swatches" id="sw">${PALETTE.map(h => `<button data-h="#${h}" title="#${h}" style="background:#${h}" aria-pressed="${'#' + h === S.color}"></button>`).join('')}</div>
+      <div class="grp"><b>Brush</b>${slider('brush', 'Size  [ ]', 1, 32, 1, S.brush, v => v + ' px')}</div>
+      <div class="grp"><b>Layout</b><div class="chips"><button class="chip" id="chSheet" aria-pressed="${S.sheet}">Sheet</button><button class="chip" id="ch3d" aria-pressed="${!S.sheet}">3D</button></div>
+        <div class="row"><span>Paint on the model</span><button class="sw" id="p3dSw" aria-pressed="${S.paint3d}" aria-label="Paint on the model"></button></div></div></div>`;
+    $('chSheet').onclick = () => { setSheet(true); buildStrip(); }; $('ch3d').onclick = () => { setSheet(false); buildStrip(); };
+    $('p3dSw').onclick = () => { S.paint3d = !S.paint3d; buildStrip(); flash(S.paint3d ? 'Painting on the model is on' : 'Painting on the model is off: only the sheet takes paint'); };
+    $('sw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; S.color = b.dataset.h; buildStrip(); };
+    $('sw').ondblclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; sel.forEach(i => CAT.f[i].c = b.dataset.h); drawAll(); flash('Coloured the selected faces'); };
+    bindSlider('brush', v => S.brush = v, v => v + ' px');
+  } else if (S.mode === 'paint' && c === 'Texture') {
+    st.innerHTML = head('Texture', 'Today: the 128 PX ▾ menu') + `<div class="pane">
+      <div class="grp"><b>Look</b>${chipBtns([['Pixel art','texture','Crisp texels'],['Smooth','surface','Photos / painted']], 'op')}</div>
+      <div class="grp"><b>Size</b>${chipBtns([[32],[64],[128],[256],[512],[1024]].map(s => [String(s[0]), '', 'Resize to ' + s[0] + ' px']), 'op')}</div>
+      <div class="grp"><b>File</b>${chipBtns([['Import image…','bake'],['Export PNG…','bake'],['Clear','del']], 'op')}</div></div>`;
+  } else if (S.mode === 'paint' && c === 'UVs') {
+    st.innerHTML = head('UVs', 'Pick faces in 3D, drag their corners on the texture (V)') + `<div class="pane">
+      <div class="grp"><b>Selected faces</b>${chipBtns([['Unwrap','unwrap','Lay out on the texture','U'],['Fill','bucket','Fill their area with the colour'],['Rotate 90°','rotate'],['Flip','flip'],['Plain','face','Stop texturing them']], 'op')}</div></div>`;
+  } else if (S.mode === 'nodes' && c === 'Graph') {
+    st.innerHTML = head('Graph', 'Right-click to add a node · drag sockets to connect · right-click a socket to disconnect') + `<div class="graph" id="graph"></div>`;
+    drawGraph();
+  } else if (S.mode === 'nodes') {
+    const list = c === 'Generators' ? GENS : c === 'Modifiers' ? MODS : PRESETS;
+    st.innerHTML = head(c, c === 'Presets' ? 'Replaces the graph' : 'Click to add to the graph (today: + NODE ▾)') + `<div class="grid" style="--thumb:84px">${list.map(n => `<button class="item" data-n="${n}"><canvas width="64" height="64"></canvas><span>${n}</span></button>`).join('')}</div>`;
+    st.querySelectorAll('.item').forEach(b => drawPattern(b.querySelector('canvas'), b.dataset.n));
+    st.querySelectorAll('.item').forEach(b => b.onclick = () => {
+      if (c === 'Presets') { S.preset = b.dataset.n; nodes = [{ n: b.dataset.n, s: 'preset', x: 18, y: 18 }, { n: 'Output', s: 'to the texture', x: 190, y: 30 }]; }
+      else { nodes.splice(nodes.length - 1, 0, { n: b.dataset.n, s: c === 'Generators' ? 'gen' : 'mod', x: 30 + nodes.length * 40, y: 70 }); S.preset = b.dataset.n; }
+      S.cat.nodes = 'Graph'; buildCats(); buildStrip(); buildSide(); flash(c === 'Presets' ? `Loaded the ${b.dataset.n} preset` : `Added a ${b.dataset.n} node`);
+    });
+  } else if (S.mode === 'surface') {
+    const prop = c === 'Light' ? 'l' : c === 'Transparency' ? 'o' : 'r', what = c.toLowerCase(), isVal = prop !== 'l';
+    const info = { l: 'which way each face is lit', o: 'which faces are see-through, and toward which side', r: 'which faces are shiny, and where the shine sits' }[prop];
+    const fall = `<div class="grp"><b>Falloff from origin</b><div class="row"><span>Live (update while dragging)</span><button class="sw" id="liveSw" aria-pressed="${S.live}" aria-label="Live"></button></div>${slider('fstr', 'Strength', 0, 100, 1, S.strength)}${slider('frad', 'Radius', 0.1, 8, 0.1, S.radius, v => v.toFixed(1))}
+        <div class="row"><span>Curve</span><div class="chips">${['Smooth','Linear','Sharp','Constant'].map(k => `<button class="chip" data-curve="${k}" aria-pressed="${S.curve === k}">${k}</button>`).join('')}</div></div>
+        <div class="row"><span>Invert (0 at origin)</span><button class="sw" id="invSw" aria-pressed="${S.invert}" aria-label="Invert"></button></div>
+        <div class="chips"><button class="chip" id="once">${svg('falloff', 15)}Apply once</button><button class="chip" id="toSel">${svg('focus', 15)}Origin to selection</button></div></div>`;
+    st.innerHTML = head(c, `Click a face, then pull the circle · ${info}`) + `<div class="pane">
+      <div class="grp"><b>${c} direction · selected face</b><canvas id="fgraph" class="fgraph" width="440" height="320" aria-label="${c} direction graph of the selected face"></canvas><span class="muted" id="fgRead" style="font-size:12px"></span></div>
+      ${isVal ? `<div class="grp"><b>${c} value</b>${slider('sval', 'Value', 0, 100, 1, faceVal(prop))}
+        <div class="chips"><button class="chip" id="applyV">Apply to selected faces</button>${prop === 'r' ? '<button class="chip" id="mirror">Full: polished mirror</button>' : ''}<button class="chip" id="fgReset">Reset direction</button></div>
+        <span class="muted" style="font-size:12px;max-width:260px">${prop === 'r' ? '100 is a full mirror, like glass tiles or polished metal.' : '0 is solid, 100 is almost clear.'} Faces you have not selected keep their own values.</span></div>${fall}`
+        : `<div class="grp"><b>Light</b><span class="muted" style="font-size:12px;max-width:280px">Each face gets its own light. The circle in the middle means the light points straight at the face. Pull it left and the light points right, pull it up and the light points down. Faces you leave alone use the scene light.</span><div class="chips"><button class="chip" id="fgReset">Reset to the scene light</button></div></div>`}</div>`;
+    bindFaceGraph($('fgraph'), prop);
+    if (isVal) {
+      bindSlider('sval', v => { S.surfVal = v; [...sel].forEach(i => CAT.f[i][prop] = v); drawAll(); drawFaceGraph(); });
+      $('applyV').onclick = () => { (sel.size ? [...sel] : CAT.f.map((_, i) => i)).forEach(i => CAT.f[i][prop] = S.surfVal); drawAll(); flash(`Set ${what} to ${S.surfVal} on ${sel.size || 'all'} faces`); };
+      if ($('mirror')) $('mirror').onclick = () => { const ts = sel.size ? [...sel] : CAT.f.map((_, i) => i); ts.forEach(i => CAT.f[i].r = 100); S.surfVal = 100; drawAll(); buildStrip(); flash(`Polished mirror on ${ts.length} faces`); };
+      $('liveSw').onclick = () => { S.live = !S.live; buildStrip(); };
+      $('invSw').onclick = () => { S.invert = !S.invert; buildStrip(); };
+      st.querySelectorAll('[data-curve]').forEach(b => b.onclick = () => { S.curve = b.dataset.curve; buildStrip(); });
+      bindSlider('fstr', v => S.strength = v); bindSlider('frad', v => S.radius = v, v => v.toFixed(1));
+      $('once').onclick = () => flash('Applied the falloff once (one undo step)');
+      $('toSel').onclick = () => flash('Moved the origin to the selection');
+    }
+  }  st.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+    const op = b.dataset.op;
+    if (op.startsWith('Import image')) return $('imgIn').click();
+    if (op === 'Single / quad') return toggleSingle();
+    flash(`${op}: same action as today`);
+  });
+}
+function renderThumb(cv, m) {
+  const cam = { ortho: false, R: [Math.cos(.7), 0, -Math.sin(.7)], F: [Math.cos(.45) * Math.sin(.7), Math.sin(.45), Math.cos(.45) * Math.cos(.7)], t: [0, 0, 0], dist: 3.4, f: 150 };
+  cam.U = cross(cam.F, cam.R);
+  const w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  const P = m.v.map(p => project(cam, p, w, h)); const list = [];
+  m.f.forEach(f => { const pts = f.v.map(i => P[i]); const n = norm(cross(sub(m.v[f.v[1]], m.v[f.v[0]]), sub(m.v[f.v[2]], m.v[f.v[0]]))); list.push({ f, pts, d: pts.reduce((s, p) => s + p[2], 0) / pts.length, k: .55 + .5 * Math.abs(dot(n, LIGHT)) }); });
+  list.sort((a, b) => a.d - b.d);
+  for (const it of list) { ctx.beginPath(); it.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = shade(it.f.c, it.k); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke(); }
+}
+
+/* hover card on shapes */
+const card = $('card');
+$('strip').addEventListener('pointerover', e => {
+  const b = e.target.closest('.item[data-s]'); if (!b) return;
+  const s = SHAPES[+b.dataset.s];
+  card.innerHTML = `<canvas width="140" height="140"></canvas><div><b>${s[0]}</b><div class="meta"><span>${s[2]}</span><span>1 × 1 grid unit</span><span>Flat colour, no texture yet</span></div></div><div class="cta">Click to add at the origin · Add menu · right-click a view</div>`;
+  const m = mesh(); s[1](m); renderThumb(card.querySelector('canvas'), m);
+  card.hidden = false;
+  const fr = frame.getBoundingClientRect(), r = b.getBoundingClientRect();
+  card.style.left = Math.max(8, Math.min(r.left - fr.left, fr.width - 220)) + 'px';
+  card.style.top = Math.max(8, r.top - fr.top - card.offsetHeight - 10) + 'px';
+});
+$('strip').addEventListener('pointerout', e => { if (e.target.closest('.item[data-s]') && !e.relatedTarget?.closest?.('.item[data-s]')) card.hidden = true; });
+$('strip').addEventListener('click', e => { const b = e.target.closest('.item[data-s]'); if (b) flash(`Added a ${SHAPES[+b.dataset.s][0].toLowerCase()} at the origin`); });
+
+/* node graph mock */
+function drawGraph() {
+  const g = $('graph'); if (!g) return;
+  g.innerHTML = '<svg class="wires"></svg>' + nodes.map((n, i) => `<div class="node${i === activeNode ? ' on' : ''}" data-i="${i}" style="left:${n.x}px;top:${n.y}px">${i ? '<i class="in"></i>' : ''}<b>${n.n}</b><span>${n.s}</span>${n.n !== 'Output' ? '<i class="out"></i>' : ''}</div>`).join('');
+  const wires = () => {
+    const els = [...g.querySelectorAll('.node')]; let d = '';
+    for (let i = 0; i < els.length - 1; i++) {
+      const a = els[i], b = els[i + 1];
+      const x1 = a.offsetLeft + a.offsetWidth, y1 = a.offsetTop + 14, x2 = b.offsetLeft, y2 = b.offsetTop + 14, mx = (x1 + x2) / 2;
+      d += `<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" stroke="#a8a8b5" stroke-width="2" fill="none"/>`;
+    }
+    g.querySelector('svg').innerHTML = d;
+  };
+  wires();
+  g.querySelectorAll('.node').forEach(el => el.onpointerdown = e => {
+    activeNode = +el.dataset.i; g.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n === el));
+    const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop; el.setPointerCapture(e.pointerId);
+    el.onpointermove = ev => { const n = nodes[activeNode]; n.x = Math.max(0, ev.clientX - sx); n.y = Math.max(0, ev.clientY - sy); el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; wires(); };
+    el.onpointerup = () => { el.onpointermove = null; };
+  });
+}
+function patternFn(name) {
+  const n = name.toLowerCase();
+  if (n.includes('check')) return (x, y) => ((x >> 3) + (y >> 3)) & 1 ? '#a9b1c6' : '#3a4157';
+  if (n.includes('stripe') || n.includes('wood')) return (x, y) => ((x + (n.includes('wood') ? Math.sin(y / 5) * 3 : 0)) >> 2) & 1 ? '#9c4a2f' : '#d9774a';
+  if (n.includes('hex')) return (x, y) => { const r = (y >> 3) & 1; return (((x + r * 4) >> 3) + (y >> 3)) % 3 === 0 ? '#2f6fb0' : ((x + r * 4) & 7) && (y & 7) ? '#58a6e6' : '#1f3b5c'; };
+  if (n.includes('dot') || n.includes('shape') || n.includes('star')) return (x, y) => Math.hypot((x & 15) - 7.5, (y & 15) - 7.5) < 5 ? '#f7d488' : '#4a2a5c';
+  if (n.includes('noise') || n.includes('stone') || n.includes('voronoi')) return (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; const f = v - Math.floor(v); return f > .66 ? '#a9b1c6' : f > .33 ? '#6b7591' : '#3a4157'; };
+  if (n.includes('gradient') || n.includes('ramp')) return (x, y) => `hsl(${260 - x * 2} 55% ${30 + y / 2}%)`;
+  if (n === 'colour') return () => '#d9774a';
+  return (x, y) => { const row = y >> 3, off = row & 1 ? 8 : 0; return (y & 7) === 0 || ((x + off) & 15) === 0 ? '#3d3a36' : ['#9c4a2f', '#8c2335', '#d1424f'][(((x + off) >> 4) + row * 3) % 3]; };
+}
+function drawPattern(cv, name) {
+  const ctx = cv.getContext('2d'), w = cv.width, f = patternFn(name);
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { ctx.fillStyle = f(x, y); ctx.fillRect(x, y, 1, 1); }
+}
+
+/* ================= side panel (Paint: texture · Nodes: preview + bake) ================= */
+/* Every face has its own individual sheet (width x height in texels, about 16 per grid unit). Nothing is shared. */
+const SHEETS = CAT.f.map((f, i) => {
+  const A = CAT.v[f.v[0]], B = CAT.v[f.v[1]], C = CAT.v[f.v[f.v.length - 1]];
+  const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const w = Math.max(4, Math.min(48, Math.round(len(A, B) * 16))), h = Math.max(4, Math.min(48, Math.round(len(A, C) * 16)));
+  return { w, h, px: Array(w * h).fill(f.c) };
+});
+{ // the cat's face on the head's front sheet (as in the tutorial)
+  const s = SHEETS[11], put = (x, y, c) => { if (x >= 0 && y >= 0 && x < s.w && y < s.h) s.px[y * s.w + x] = c; };
+  for (const x0 of [Math.round(s.w * .22), Math.round(s.w * .66)]) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 2; dx++) put(x0 + dx, Math.round(s.h * .45) + dy, '#1b1f2b');
+  for (let dx = 0; dx < 2; dx++) put(Math.round(s.w * .46) + dx, Math.round(s.h * .68), '#d1424f');
+}
+const avgColour = s => { let r = 0, g = 0, b = 0; for (const c of s.px) { const n = parseInt(c.slice(1), 16); r += n >> 16; g += (n >> 8) & 255; b += n & 255; } const k = s.px.length; return '#' + [r, g, b].map(v => Math.round(v / k).toString(16).padStart(2, '0')).join(''); };
+let sheetFace = 11;  // the face whose sheet is shown: the last face you selected
+function buildSide() {
+  const side = $('side'), body = $('sideBody');
+  const has = (S.mode === 'paint' && !S.sheet) || S.mode === 'nodes';
+  side.hidden = !has;
+  $('sideBtn').style.visibility = has ? 'visible' : 'hidden';
+  if (S.mode === 'paint' && S.sheet) {
+    body.innerHTML = '';
+  } else if (S.mode === 'paint') {
+    body.innerHTML = `<div class="side-h">${svg('texture')}<b>Face sheet</b><span class="muted">selected face · pixel art</span></div>
+      <div class="texwrap"><canvas id="tex" width="256" height="256"></canvas></div>
+      <span class="muted" style="font-size:12px">This is the selected face's own sheet. Draw here or on the model. Alt+click picks a colour.</span>`;
+    drawTex(); bindTex();
+  } else if (S.mode === 'nodes') {
+    body.innerHTML = `<div class="side-h">${svg('nodes')}<b>Preview</b><span class="muted">64 × 64</span></div>
+      <canvas id="preview" width="64" height="64"></canvas>
+      <div class="sec">Bake</div>
+      <div class="check"><span>One pattern per face</span><button class="sw" id="pfSw" aria-pressed="${S.perFace}" aria-label="One pattern per face"></button></div>
+      <div class="check"><span>Snap to palette</span><button class="sw" id="psSw" aria-pressed="${S.palSnap}" aria-label="Snap to palette"></button></div>
+      <button class="bigbtn" id="bakeBtn">${svg('bake', 16)}Bake to selected faces</button>
+      <span class="muted" style="font-size:12px">All faces if none are selected. The graph isn't saved in the model file, the baked texture is.</span>`;
+    drawPattern($('preview'), S.preset);
+    $('pfSw').onclick = () => { S.perFace = !S.perFace; buildSide(); };
+    $('psSw').onclick = () => { S.palSnap = !S.palSnap; buildSide(); };
+    $('bakeBtn').onclick = () => flash(`Baked into ${sel.size || 'all'} faces`);
+  } else body.innerHTML = '';
+  $('sideBtn').innerHTML = `${svg('panel', 16)}<span class="tx">${S.mode === 'paint' ? 'Texture' : 'Preview'}</span>`;
+}
+/* Every face has its own area (island) on the one sheet. Areas never overlap, so faces never share pixels.
+   You can reshape an area (drag the handles on the selected face's edges with the UVs tool) and import an image of any size. */
+let AW = 128, AH = 128, OWN = null, BG = null, BGDATA = null;
+const ORDER = SHEETS.map((s, i) => i).sort((a, b) => SHEETS[b].h - SHEETS[a].h || SHEETS[b].w - SHEETS[a].w);  // fixed order, so areas stay put while you reshape one
+function packAtlas() {
+  const minW = BG ? BG.width : 128;
+  for (const size of BG ? [minW] : [128, 256]) {
+    let x = 1, y = 1, rowH = 0;
+    for (const i of ORDER) { const s = SHEETS[i]; if (x + s.w + 1 > size && x > 1) { x = 1; y += rowH + 1; rowH = 0; } s.ox = x; s.oy = y; x += s.w + 1; rowH = Math.max(rowH, s.h); }
+    const need = y + rowH + 1;
+    if (!BG && need > size) continue;
+    AW = size; AH = BG ? Math.max(BG.height, need) : size; break;  // an image keeps its own size; the sheet grows downward only if the areas need more room
+  }
+  OWN = new Int16Array(AW * AH).fill(-1);
+  SHEETS.forEach((s, i) => { for (let yy = 0; yy < s.h; yy++) for (let xx = 0; xx < s.w; xx++) OWN[(s.oy + yy) * AW + s.ox + xx] = i; });
+  sizeCanvases();
+}
+function sizeCanvases() {
+  for (const cv of [$('tex'), $('sheetTex')]) {
+    if (!cv) continue; const k = Math.max(1, Math.round((cv.id === 'tex' ? 256 : 512) / Math.max(AW, AH)));
+    if (cv.width !== AW * k || cv.height !== AH * k) { cv.width = AW * k; cv.height = AH * k; }
+    cv.style.aspectRatio = `${AW} / ${AH}`;
+  }
+}
+packAtlas();
+function drawAtlas(cv) {
+  const ctx = cv.getContext('2d'), k = cv.width / AW;
+  ctx.fillStyle = '#17171c'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (BG) { ctx.globalAlpha = .5; ctx.drawImage(BG, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }  // the imported image, dimmed behind the face areas
+  SHEETS.forEach(s => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { ctx.fillStyle = s.px[y * s.w + x]; ctx.fillRect((s.ox + x) * k, (s.oy + y) * k, Math.ceil(k), Math.ceil(k)); } });
+  if (k >= 3) { ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.beginPath(); SHEETS.forEach(s => { for (let x = 0; x <= s.w; x++) { ctx.moveTo((s.ox + x) * k + .5, s.oy * k); ctx.lineTo((s.ox + x) * k + .5, (s.oy + s.h) * k); } for (let y = 0; y <= s.h; y++) { ctx.moveTo(s.ox * k, (s.oy + y) * k + .5); ctx.lineTo((s.ox + s.w) * k, (s.oy + y) * k + .5); } }); ctx.stroke(); }
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5;
+  SHEETS.forEach((s, i) => { if (!sel.has(i)) ctx.strokeRect(s.ox * k - .5, s.oy * k - .5, s.w * k + 1, s.h * k + 1); });
+  ctx.setLineDash([]); ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2.5;
+  SHEETS.forEach((s, i) => { if (sel.has(i)) ctx.strokeRect(s.ox * k - 1, s.oy * k - 1, s.w * k + 2, s.h * k + 2); });
+  if (cv.id === 'sheetTex' && S.paintTool === 'uv' && sel.has(sheetFace)) {  // reshape handles: right edge, bottom edge, corner
+    const s = SHEETS[sheetFace], hs = Math.max(8, k * 1.6), hnd = (x, y) => { ctx.fillStyle = '#ffcf4a'; ctx.fillRect(x - hs / 2, y - hs / 2, hs, hs); ctx.strokeStyle = '#17171c'; ctx.lineWidth = 2; ctx.strokeRect(x - hs / 2, y - hs / 2, hs, hs); };
+    hnd((s.ox + s.w) * k, (s.oy + s.h / 2) * k); hnd((s.ox + s.w / 2) * k, (s.oy + s.h) * k); hnd((s.ox + s.w) * k, (s.oy + s.h) * k);
+  }
+}
+function drawTex() {
+  for (const cv of [$('tex'), $('sheetTex')]) if (cv && cv.offsetParent !== null) drawAtlas(cv);
+  const lab = $('sheetLabel'), s = SHEETS[sheetFace];
+  if (lab) lab.textContent = `Sheet ${AW} × ${AH}${BG ? ' (imported image)' : ''} · face ${sheetFace + 1} has its own ${s.w} × ${s.h} px area`;
+}
+/* Reshape: change a face's area to w x h texels, keeping the pixels that still fit. The other areas keep their order and re-pack. */
+function resizeFace(fi, w, h) {
+  const s = SHEETS[fi]; w = Math.max(2, Math.min(64, w)); h = Math.max(2, Math.min(64, h)); if (w === s.w && h === s.h) return;
+  const px = Array(w * h).fill(CAT.f[fi].c);
+  for (let y = 0; y < Math.min(h, s.h); y++) for (let x = 0; x < Math.min(w, s.w); x++) px[y * w + x] = s.px[y * s.w + x];
+  s.w = w; s.h = h; s.px = px; packAtlas(); CAT.f[fi].c = avgColour(s);
+}
+/* Import an image of any size: the sheet becomes that size. Each face area starts with the pixels of the image under it. */
+function applyImportedImage(img) {
+  const c = document.createElement('canvas'); c.width = Math.min(2048, img.width); c.height = Math.min(2048, img.height);
+  const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, c.width, c.height); BG = c; BGDATA = cx.getImageData(0, 0, c.width, c.height);
+  packAtlas();
+  const hex = (x, y) => { if (x >= BGDATA.width || y >= BGDATA.height) return null; const o = (y * BGDATA.width + x) * 4, d = BGDATA.data; return d[o + 3] < 8 ? null : '#' + [d[o], d[o + 1], d[o + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
+  SHEETS.forEach((s, i) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const v = hex(s.ox + x, s.oy + y); if (v) s.px[y * s.w + x] = v; } CAT.f[i].c = avgColour(s); });
+  drawTex(); drawAll(); flash(`Imported a ${c.width} × ${c.height} image: the sheet is now that size`);
+}
+function bindTex(cv = $('tex')) {
+  if (!cv) return; let down = false, tool = null, rs = null;
+  const px = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * AW), Math.floor((e.clientY - r.top) / r.height * AH)]; };
+  const handleAt = (x, y) => {  // which reshape handle of the selected face is under the pointer
+    if (cv.id !== 'sheetTex' || S.paintTool !== 'uv' || !sel.has(sheetFace)) return null; const s = SHEETS[sheetFace], near = (a, b) => Math.abs(a - b) <= 2 + AW / 160;
+    const right = near(x, s.ox + s.w) && y >= s.oy - 1 && y <= s.oy + s.h + 1, bottom = near(y, s.oy + s.h) && x >= s.ox - 1 && x <= s.ox + s.w + 1;
+    return right && bottom ? 'wh' : right ? 'w' : bottom ? 'h' : null;
+  };
+  const act = (e, first) => {
+    const [x, y] = px(e); if (x < 0 || y < 0 || x >= AW || y >= AH) return;
+    if (rs) { const s = SHEETS[rs.fi]; resizeFace(rs.fi, rs.mode.includes('w') ? x - s.ox : s.w, rs.mode.includes('h') ? y - s.oy : s.h); drawTex(); drawAll(); return; }
+    const fi = OWN[y * AW + x]; if (fi < 0) return;  // outside every face area
+    const s = SHEETS[fi], lx = x - s.ox, ly = y - s.oy, t = tool || (e.altKey ? 'picker' : S.paintTool);
+    if (t === 'uv') { if (first) { sel.clear(); sel.add(fi); sheetFace = fi; updateStatus(); drawTex(); drawAll(); } return; }
+    sheetFace = fi;
+    if (t === 'picker') { S.color = s.px[ly * s.w + lx]; if (S.cat.paint === 'Palette') buildStrip(); drawTex(); return; }
+    const inR = (a, b) => a >= 0 && b >= 0 && a < s.w && b < s.h;  // painting never leaves the face's own area
+    if (t === 'bucket') { const from = s.px[ly * s.w + lx]; if (from === S.color) return; const q = [[lx, ly]]; while (q.length) { const [a, b] = q.pop(); if (!inR(a, b) || s.px[b * s.w + a] !== from) continue; s.px[b * s.w + a] = S.color; q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]); } }
+    else if (t === 'pencil') { const rr = Math.floor((S.brush - 1) / 2); for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const a = lx + dx, b = ly + dy; if (inR(a, b)) s.px[b * s.w + a] = S.color; } }
+    else return;
+    CAT.f[fi].c = avgColour(s);  // the 3D view shows this face's colour (the real app shows the pixels themselves)
+    drawTex(); drawAll();
+  };
+  cv.onpointerdown = e => { down = true; tool = e.altKey ? 'picker' : S.paintTool; cv.setPointerCapture(e.pointerId); const [x, y] = px(e), m = handleAt(x, y); rs = m ? { fi: sheetFace, mode: m } : null; act(e, true); };
+  cv.onpointermove = e => { if (down && (tool === 'pencil' || rs)) act(e, false); else if (!down && cv.id === 'sheetTex') { const [x, y] = px(e), m = handleAt(x, y); cv.style.cursor = m === 'w' ? 'ew-resize' : m === 'h' ? 'ns-resize' : m === 'wh' ? 'nwse-resize' : 'crosshair'; } };
+  cv.onpointerup = () => { down = false; rs = null; };
+  cv.onwheel = e => { if (cv.id !== 'sheetTex') return; e.preventDefault(); S.zoom = Math.max(1, Math.min(4, (S.zoom || 1) + (e.deltaY < 0 ? 1 : -1))); $('sheetMain').style.setProperty('--z', S.zoom); };
+}$('sideBtn').onclick = () => { const on = frame.classList.toggle('side-open'); $('sideBtn').setAttribute('aria-pressed', on); };
+
+/* ================= views ================= */
+const vps = [...document.querySelectorAll('.vp')];
+function layoutViews() {
+  const single = S.mode !== 'model' || S.single;
+  const sheet = S.mode === 'paint' && S.sheet;
+  $('views').classList.toggle('single', single);
+  $('views').classList.toggle('sheetmode', sheet);
+  $('sheet').hidden = !sheet; $('sheetHint').hidden = !sheet; $('lay').hidden = S.mode !== 'paint';
+  $('layShowSheet').setAttribute('aria-pressed', S.sheet); $('lay3d').setAttribute('aria-pressed', !S.sheet);
+  if (sheet) drawTex();
+  vps.forEach(v => v.classList.toggle('on', v.dataset.v === (S.mode !== 'model' ? 'persp' : S.singleView)));
+  $('quadBtn').innerHTML = svg(single ? 'quad' : 'single', 16);
+  $('quadBtn').title = single ? 'Quad view (Space)' : 'Single view (Space)';
+}
+function toggleSingle() { if (S.mode !== 'model') return flash('Paint, Nodes and Surface use one big 3D view, as today'); S.single = !S.single; layoutViews(); drawAll(); }
+$('quadBtn').onclick = toggleSingle;
+bindTex($('sheetTex')); sizeCanvases();
+$('imgIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { applyImportedImage(im); URL.revokeObjectURL(u); }; im.onerror = () => flash('Could not read that image'); im.src = u; e.target.value = ''; };
+function setSheet(on) { S.sheet = on; buildSide(); layoutViews(); drawAll(); flash(on ? 'Sheet layout: the texture is big, the 3D view is the inset' : '3D layout: the 3D view is big, the texture is in the side panel'); }
+$('layShowSheet').onclick = () => setSheet(true); $('lay3d').onclick = () => setSheet(false);
+$('frameBtn').innerHTML = svg('focus', 16); $('frameBtn').onclick = () => { for (const k in cams) cams[k].zoom = 1.25; drawAll(); flash('Framed the selection'); };
+$('undoBtn').innerHTML = svg('undo', 16); $('undoBtn').onclick = () => flash('Undo');
+function drawAll() {
+  for (const vp of vps) {
+    const view = vp.dataset.v, cv = vp.querySelector('canvas');
+    if (vp.offsetParent === null) continue;
+    const cam = camFor(view, cv.clientWidth, cv.clientHeight, cams[view]);
+    lists[view] = render(cv, CAT, cam, { bg: view === 'persp' ? '#2b2b33' : '#222228', grid: true, view, sel, selMode: S.mode === 'model' ? S.selMode : 'face', surface: S.mode === 'surface' });
+    if (view === 'persp' && S.mode === 'surface') drawOrigin(cv, cam);
+  }
+}
+const ORIGIN = [0, 1.675, 0.85];
+/* Face graphs: a 2D view of the selected face with a circle in the middle. One graph per property (light, transparency, reflectivity).
+   Pull the circle left and the property points right; pull it up and it points down. Double-click the graph to reset it. */
+const DIRKEY = { l: 'ld', o: 'od', r: 'rd' };
+const focusFace = () => sel.has(sheetFace) ? sheetFace : (sel.size ? [...sel][0] : -1);
+const faceVal = prop => { const fi = focusFace(); return fi >= 0 ? (CAT.f[fi][prop] || 0) : S.surfVal; };
+let fgProp = 'o';
+function drawFaceGraph() {
+  const cv = $('fgraph'); if (!cv) return; const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, fi = focusFace(), key = DIRKEY[fgProp];
+  ctx.clearRect(0, 0, W, H);
+  if (fi < 0) { ctx.fillStyle = '#a8a8b5'; ctx.font = '600 18px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Click a face on the model', W / 2, H / 2 - 6); ctx.font = '14px Nunito, sans-serif'; ctx.fillText('to see its graph here', W / 2, H / 2 + 16); const r0 = $('fgRead'); if (r0) r0.textContent = 'No face selected'; return; }
+  const s = SHEETS[fi], pad = 26, sc = Math.min((W - pad * 2) / s.w, (H - pad * 2) / s.h), rw = s.w * sc, rh = s.h * sc, x0 = (W - rw) / 2, y0 = (H - rh) / 2, cx = W / 2, cy = H / 2;
+  ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.roundRect(x0, y0, rw, rh, 10); ctx.fill();
+  ctx.fillStyle = CAT.f[fi].c + '55'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x0 + rw * i / 4, y0); ctx.lineTo(x0 + rw * i / 4, y0 + rh); ctx.moveTo(x0, y0 + rh * i / 4); ctx.lineTo(x0 + rw, y0 + rh * i / 4); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y0 + rh); ctx.moveTo(x0, cy); ctx.lineTo(x0 + rw, cy); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x0, y0, rw, rh, 10); ctx.stroke();
+  const c = CAT.f[fi][key], custom = !!c, px = cx + (c ? c[0] : 0) * rw / 2, py = cy + (c ? c[1] : 0) * rh / 2;
+  if (custom) {  // arrow from the middle toward where the property points: the opposite side to the circle
+    const tx = cx - c[0] * rw / 2, ty = cy - c[1] * rh / 2, ang = Math.atan2(ty - cy, tx - cx);
+    ctx.strokeStyle = '#ffcf4a'; ctx.fillStyle = '#ffcf4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 12 * Math.cos(ang - .45), ty - 12 * Math.sin(ang - .45)); ctx.lineTo(tx - 12 * Math.cos(ang + .45), ty - 12 * Math.sin(ang + .45)); ctx.closePath(); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2); ctx.fillStyle = custom ? '#a170f5' : 'rgba(161,112,245,.35)'; ctx.fill(); ctx.strokeStyle = '#f0f0f5'; ctx.lineWidth = 2.5; ctx.stroke();
+  const name = { l: 'Light', o: 'Transparency', r: 'Reflectivity' }[fgProp], dx = custom ? -c[0] : 0, dy = custom ? -c[1] : 0, w = Math.abs(dx) < .1 ? '' : dx > 0 ? 'right' : 'left', h = Math.abs(dy) < .1 ? '' : dy > 0 ? 'down' : 'up';
+  const r = $('fgRead'); if (r) r.textContent = `Face ${fi + 1} (${s.w} × ${s.h})${sel.size > 1 ? ` · edits ${sel.size} selected faces` : ''} · ${name} ${custom ? 'points ' + ([w, h].filter(Boolean).join(' and ') || 'straight out') : 'is at its default'}`;
+}
+function bindFaceGraph(cv, prop) {
+  fgProp = prop; if (!cv) return; let down = false;
+  const set = e => {
+    const fi = focusFace(); if (fi < 0) return; const s = SHEETS[fi], r = cv.getBoundingClientRect(), W = cv.width, H = cv.height, pad = 26, sc = Math.min((W - pad * 2) / s.w, (H - pad * 2) / s.h), rw = s.w * sc, rh = s.h * sc;
+    let x = ((e.clientX - r.left) / r.width * W - W / 2) / (rw / 2), y = ((e.clientY - r.top) / r.height * H - H / 2) / (rh / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    [...sel].forEach(i => CAT.f[i][DIRKEY[prop]] = [x, y]); drawFaceGraph(); drawAll();
+  };
+  cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); set(e); };
+  cv.onpointermove = e => { if (down) set(e); }; cv.onpointerup = () => down = false;
+  cv.ondblclick = () => { [...sel].forEach(i => CAT.f[i][DIRKEY[prop]] = null); drawFaceGraph(); drawAll(); };
+  const rs = $('fgReset'); if (rs) rs.onclick = () => { [...sel].forEach(i => CAT.f[i][DIRKEY[prop]] = null); drawFaceGraph(); drawAll(); };
+  drawFaceGraph();
+}function drawOrigin(cv, cam) {
+  const ctx = cv.getContext('2d'), p = project(cam, ORIGIN, cv.clientWidth, cv.clientHeight); if (!p) return;
+  ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p[0], p[1], 60 * S.radius / 2, 22 * S.radius / 2, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffcf4a'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, Math.PI * 2); ctx.fill();
+}
+const FLIP_NAMES = { top: ['TOP', 'BOTTOM'], front: ['FRONT', 'BACK'], right: ['RIGHT', 'LEFT'] };
+document.querySelectorAll('.vlabel.flip').forEach(b => b.onclick = e => {
+  e.stopPropagation();
+  const v = b.dataset.flip, st = cams[v]; st.flip = !st.flip;
+  b.textContent = FLIP_NAMES[v][st.flip ? 1 : 0]; b.classList.toggle('flipped', st.flip);
+  b.title = `Click to flip back to ${FLIP_NAMES[v][st.flip ? 0 : 1].toLowerCase()}`;
+  drawAll(); flash(`${FLIP_NAMES[v][st.flip ? 0 : 1].toLowerCase()} view now shows the ${FLIP_NAMES[v][st.flip ? 1 : 0].toLowerCase()}`);
+});
+vps.forEach(vp => {
+  const cv = vp.querySelector('canvas'), view = vp.dataset.v; let start = null, moved = false;
+  vp.onpointerenter = () => { vps.forEach(v => v.classList.toggle('hov', v === vp)); if (S.mode === 'model') S.singleView = S.single ? S.singleView : view; };
+  cv.onpointerdown = e => { start = [e.clientX, e.clientY, cams[view].yaw, cams[view].pitch]; moved = false; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => {
+    if (!start) return; const dx = e.clientX - start[0], dy = e.clientY - start[1];
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    if (moved && view === 'persp') { cams.persp.yaw = start[2] - dx * 0.01; cams.persp.pitch = Math.max(-1.3, Math.min(1.4, start[3] + dy * 0.01)); drawAll(); }
+  };
+  cv.onpointerup = e => {
+    if (!start) return; const wasMoved = moved; start = null;
+    if (wasMoved) return;
+    const r = cv.getBoundingClientRect(), h = hit(lists[view] || [], e.clientX - r.left, e.clientY - r.top);
+    if (S.mode === 'paint' && !S.paint3d) { flash('Painting on the model is off (Paint › Palette)'); return; }
+    if (S.mode === 'paint' && S.paintTool === 'facefill' && h) { h.f.c = S.color; drawAll(); return; }
+    if (S.mode === 'paint' && S.paintTool === 'picker' && h) { S.color = h.f.c; buildStrip(); return; }
+    const objMode = S.mode === 'model' && S.selMode === 'obj';
+    if (!e.shiftKey) sel.clear();
+    if (h) { if (objMode) CAT.f.forEach((f, i) => f.obj === h.f.obj && sel.add(i)); else { sel.add(h.fi); sheetFace = h.fi; } }
+    if (h && S.mode === 'paint') drawTex();
+    if (S.mode === 'surface') drawFaceGraph();
+    updateStatus(); drawAll();
+  };
+  cv.onwheel = e => { e.preventDefault(); cams[view].zoom = Math.max(.4, Math.min(4, cams[view].zoom * (e.deltaY < 0 ? 1.1 : 0.9))); drawAll(); };
+  cv.oncontextmenu = e => { e.preventDefault(); openPop(vp, `<h4>Right-click menu (unchanged)</h4><div class="menu-list"><div data-act="Add Shape ›">Add Shape ›<kbd></kbd></div><hr>${MENUS.Edit.slice(3, 15).map(it => `<div data-act="${it[0]}">${it[0]}<kbd>${it[1]}</kbd></div>`).join('')}<hr><div data-act="Select All">Select All<kbd>A</kbd></div><div data-act="Frame Selection">Frame Selection<kbd>F</kbd></div><div data-act="Single / Quad View">Single / Quad View<kbd>Space</kbd></div></div>`);
+    const fr = frame.getBoundingClientRect(); pop.style.left = Math.min(e.clientX - fr.left, fr.width - pop.offsetWidth - 8) + 'px'; pop.style.top = Math.max(8, Math.min(e.clientY - fr.top, fr.height - pop.offsetHeight - 8)) + 'px'; };
+});
+
+/* status */
+const STATUS = {
+  model: () => `${{ vert: 'Vertex', edge: 'Edge', face: 'Face', obj: 'Object' }[S.selMode]} · ${sel.size} selected · right-click for the menu · drag moves · WASD nudges · G R T · Ctrl+E extrude · Ctrl+B bevel · Tab`,
+  paint: () => ({ pencil: 'Pencil: draw on the model or the texture · [ ] size · Alt+click picks', bucket: 'Bucket: fill an area (on the model it stays inside the face)', facefill: 'Face colour: click faces to give them a flat colour', picker: 'Picker: click the model or texture to pick a colour', uv: 'UVs: click faces in 3D, drag their corners in the texture · U unwraps' })[S.paintTool] + ' · Tab',
+  nodes: () => `Nodes: build a pattern · click / Shift+click faces to target (${sel.size}) · Bake · Tab`,
+  surface: () => `${S.cat.surface}: click a face, then pull the circle in its graph · ${sel.size} selected · drag on the model moves the falloff origin`,
+};
+let flashT;
+function updateStatus() { $('status').textContent = STATUS[S.mode](); }
+function flash(t) { const s = $('status'); s.textContent = t; s.classList.add('flash'); clearTimeout(flashT); flashT = setTimeout(() => { s.classList.remove('flash'); updateStatus(); }, 1900); }
+
+/* tutorial */
+function toggleTut() {
+  const t = $('tut'); t.hidden = !t.hidden;
+  t.innerHTML = `<div class="plush">Godot plush<br>(live 3D render, as today)</div><div><h4>Step 2 / 9 · Head</h4><p>Add a big cube in front of the body and move it with drag or WASD.</p></div>
+    <div class="acts"><button class="chip" id="tutBack">Back</button><button class="chip" id="tutShow">Show me</button><button class="bigbtn" id="tutNext" style="padding:4px 12px">Next</button><button class="rb" id="tutX" title="Close (F2 reopens it)" aria-label="Close tutorial">${svg('close', 14)}</button></div>`;
+  $('tutX').onclick = () => t.hidden = true;
+  $('tutShow').onclick = () => flash('Show me: builds this step for you (one undo step)');
+  $('tutNext').onclick = $('tutBack').onclick = () => flash('Changes step');
+}
+
+/* ================= resizing ================= */
+function bindSplit(el, axis, set, get, reset) {
+  if (!el) return;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on');
+    const s0 = axis === 'x' ? e.clientX : e.clientY, v0 = get();
+    const mv = ev => set(v0 + ((axis === 'x' ? ev.clientX : ev.clientY) - s0) * (el.dataset.sign ? +el.dataset.sign : 1));
+    const up = () => { el.classList.remove('on'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); drawAll(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+  });
+  el.addEventListener('dblclick', () => { reset(); drawAll(); });
+}
+const narrow = () => frame.clientWidth <= 700;
+$('dockHandle').dataset.sign = -1;
+bindSplit($('dockHandle'), 'y', v => { const max = frame.clientHeight * .6; frame.style.setProperty(narrow() ? '--dock-hc' : '--dock-h', Math.max(narrow() ? 130 : 150, Math.min(max, v)) + 'px'); drawAll(); },
+  () => $('dock').offsetHeight, () => { frame.style.removeProperty('--dock-h'); frame.style.removeProperty('--dock-hc'); });
+$('sideSplit').dataset.sign = -1;
+bindSplit($('sideSplit'), 'x', v => { frame.style.setProperty('--side-w', Math.max(200, Math.min(frame.clientWidth * .55, v)) + 'px'); drawAll(); },
+  () => $('side').offsetWidth, () => frame.style.removeProperty('--side-w'));
+
+/* presets */
+const CAPS = {
+  desk: 'Desktop window. Drag the dock\'s top edge, the side panel\'s edge (Paint, Nodes) or the bar after the categories. Double-click resets.',
+  laptop: 'Small window: categories show icons only, and the side panel slides over the views (Texture / Preview button in the title bar).',
+  narrow: 'Narrow window: the menus fold into ☰, the dock becomes two rows, and the tools open from the Tools button.',
+};
+document.querySelectorAll('.pill').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', x === b));
+  frame.classList.remove('p-laptop', 'p-narrow', 'side-open', 'tools-open');
+  if (b.dataset.p !== 'desk') frame.classList.add('p-' + b.dataset.p);
+  $('cap').textContent = CAPS[b.dataset.p];
+  setTimeout(drawAll, 380);
+});
+$('cap').textContent = CAPS.desk;
+new ResizeObserver(() => drawAll()).observe($('views'));
+
+/* keyboard: Tab, Space, 1-4 while the mock has the pointer */
+let over = false; frame.onpointerenter = () => over = true; frame.onpointerleave = () => over = false;
+document.addEventListener('keydown', e => {
+  if (!over || e.target.closest('input')) return;
+  if (e.key === 'Tab') { e.preventDefault(); const i = MODES.findIndex(m => m.id === S.mode); setMode(MODES[(i + (e.shiftKey ? 3 : 1)) % 4].id); }
+  else if (e.key === ' ' ) { e.preventDefault(); toggleSingle(); }
+  else if (S.mode === 'model' && '1234'.includes(e.key)) { S.selMode = ['vert','edge','face','obj'][+e.key - 1]; buildTools(); updateStatus(); drawAll(); }
+  else if (e.key === 'F2') { e.preventDefault(); toggleTut(); }
+});
+
+/* ================= write-up tables ================= */
+const MAP = [
+  ['model', 'Model', 'cube', 'green', 'Four views. Tools: selection mode (1–4), move / rotate / scale, duplicate, delete, redo. Categories: <b>Shapes</b> (the eight primitives as thumbnails), <b>Mesh tools</b> (extrude, bevel, bridge, combine, merge, flip, weld, colour faces) and <b>View</b>. No side panel.'],
+  ['paint', 'Paint', 'brush', 'purple', '<b>New, you asked for it:</b> a <b>Sheet</b> layout, like picoCAD 2. One big pixel sheet fills the views area, like picoCAD 2. Every face has its own area on it, outlined, and the selected faces are outlined in yellow. Areas never overlap, so faces on one shape never share pixels. Click an area (or a face on the model) to select it, then draw. With the UVs tool, drag the yellow handles on its edges to <b>reshape</b> the area; the other areas move to make room. <b>Import image…</b> (Paint › Texture) takes an image of <b>any size</b> and the sheet becomes that size. Painting stays inside the face\'s own area; the wheel zooms. The 3D view becomes a small inset in the corner. Click another face on the model to edit its sheet. A Sheet / 3D switch (top left of the views, also in Palette) goes back to today\'s layout: big 3D view, texture in the side panel. <b>Paint on the model</b> is a switch, so painting on the 3D view is optional. Tools: pencil, bucket, face colour, picker, UVs, unwrap. Categories: <b>Palette</b> (32 colours, current colour, brush size), <b>Texture</b> (today\'s 128 PX ▾ menu) and <b>UVs</b> (unwrap, fill, rotate, flip, plain).'],
+  ['nodes', 'Nodes', 'nodes', 'purple', 'The graph fills the strip, so dragging the dock taller gives it room. Categories: <b>Graph</b>, <b>Generators</b> and <b>Modifiers</b> (today\'s + NODE ▾ menu as tiles) and <b>Presets</b>. Preview, the two bake options and BAKE sit in the side panel.'],
+  ['surface', 'Surface', 'surface', 'purple', 'One big 3D view. <b>New, you asked for it:</b> the heatmap is gone. Every face now has its own <b>Light</b>, <b>Transparency</b> and <b>Reflectivity</b>, each with a 2D graph of the selected face. Click a face, then pull the circle in the middle: pull it left and the property points right, pull it up and it points down (double-click to reset). Transparency fades toward the side it points to, reflectivity puts the shine there, and the light can be aimed in ways that would not make sense in real life. Reflectivity goes up to 100, a full polished mirror for tiles or metal. The value sliders, the falloff and origin to selection stay.'],
+];
+$('mapgrid').innerHTML = MAP.map(m => `<div class="note"><h3><span style="color:var(--${m[3]})">${svg(m[2], 20)}</span>${m[1]}</h3><p style="font-size:14px">${m[4]}</p></div>`).join('');
+const MOVES = [
+  ['Title bar', ''],
+  ['Purple title bar + Windows title bar', 'One drawn title bar with minimise / maximise / close'],
+  ['◆ MESHCRAFT menu', 'File, Edit, Add, View, Help menus (☰ on narrow windows)'],
+  ['File name with •', 'Centre of the title bar: HebiCAD · my_cat.glb •'],
+  ['MODEL / PAINT / NODES / SURFACE tabs', 'Mode switch at the left of the dock (Tab still works)'],
+  ['Vertex / edge / face / object icons', 'Top of the Model tool column (1–4 still work)'],
+  ['GRID 0.25 ▾ menu', 'Snap pop-over in the title bar: snap on/off and grid step'],
+  ['Model', ''],
+  ['Yellow + button and its popup', 'Model › Shapes strip, plus the Add menu'],
+  ['Right-click menu', 'Unchanged. Its actions are also in Edit and Model › Mesh tools'],
+  ['Space, F, reset cameras', 'Puck buttons under the modes, Model › View, View menu'],
+  ['View names (top, front, right)', 'Clickable: TOP ⇄ BOTTOM, FRONT ⇄ BACK, RIGHT ⇄ LEFT (new, you asked for it). Reset cameras flips them back'],
+  ['Paint', ''],
+  ['Tool column (5 pixel-art icons)', 'Paint tool column, same order and hotkeys'],
+  ['Texture view', 'Paint › Sheet layout: one big sheet with every face\'s own area outlined, and the 3D view as an inset (new). The sheet is still the one texture saved in the file. In the 3D layout: side panel, resizable; slide-over on small windows'],
+  ['Brush slider, 128 PX ▾ menu', 'Paint › Palette (brush) and Paint › Texture'],
+  ['UNWRAP, FILL, ROT, FLIP, PLAIN', 'Paint › UVs (unwrap also in the tool column)'],
+  ['Palette strip (2 × 16) and current colour', 'Paint › Palette, double-click still applies to faces'],
+  ['Nodes', ''],
+  ['+ NODE ▾, PRESETS ▾', 'Nodes › Generators, Modifiers, Presets (right-click the graph still adds)'],
+  ['DELETE NODE', 'Nodes tool column (Delete key still works)'],
+  ['Preview, two checkboxes, BAKE', 'Side panel'],
+  ['Surface', ''],
+  ['TRANSPARENCY / REFLECTIVITY', 'Surface categories'],
+  ['Heatmap, value, falloff controls', 'Surface strip. The heatmap is gone (you asked for that). New: a Light page and a per-face direction graph on the Light, Transparency and Reflectivity pages. Value and falloff stay; origin to selection also in the tool column'],
+  ['Everywhere', ''],
+  ['Status line (ink strip)', 'Rounded pill at the bottom of the views, same text'],
+  ['Shortcuts dialog (F1), cat tutorial (F2)', 'Help menu; same dialogs in the new theme. The plush keeps its live render'],
+  ['File, confirm and help dialogs', 'Same dialogs, restyled by the theme'],
+];
+$('moves').innerHTML = MOVES.map(r => r[1] === '' ? `<tr class="g"><td colspan="2">${r[0]}</td></tr>` : `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+setMode('model');
+requestAnimationFrame(drawAll);
+})();
+</script>

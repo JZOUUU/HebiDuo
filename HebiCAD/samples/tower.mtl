@@ -1,0 +1,37 @@
+# HebiCAD materials
+newmtl col_d9774a
+Kd 0.8510 0.4667 0.2902
+Ka 0 0 0
+Ks 0 0 0
+d 1
+illum 1
+
+newmtl col_79b55b
+Kd 0.4745 0.7098 0.3569
+Ka 0 0 0
+Ks 0 0 0
+d 1
+illum 1
+
+newmtl col_8c2335
+Kd 0.5490 0.1373 0.2078
+Ka 0 0 0
+Ks 0 0 0
+d 1
+illum 1
+
+newmtl col_f2a65a
+Kd 0.9490 0.6510 0.3529
+Ka 0 0 0
+Ks 0 0 0
+d 1
+illum 1
+
+newmtl textured
+Kd 1 1 1
+Ka 0 0 0
+Ks 0 0 0
+d 1
+illum 1
+map_Kd tower_tex.png
+
