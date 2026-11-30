@@ -1,2 +1,14 @@
 .godot/
 *.tmp
+dist/
+export/
+build/
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+*.sha256
+export_credentials.cfg
+*.keystore
+*.jks

@@ -23,7 +23,7 @@ param(
     [string]$HebiBuildSrc = "$env:USERPROFILE\Documents\SceneBuilder",
     [string]$HebiCadSrc = "$env:USERPROFILE\Documents\meshcraft",
     [string]$LauncherSrc = (Split-Path -Parent $PSScriptRoot),
-    [string]$Assets = "C:\Users\Jalme\Desktop\GDEF\pizzadoggy assets",
+    [string]$Assets = $(if ($env:HEBIDUO_ASSETS) { $env:HEBIDUO_ASSETS } else { "$env:USERPROFILE\Desktop\GDEF\pizzadoggy assets" }),
     # A Godot 4.7.2 with the Windows export templates installed (self-contained copy).
     [string]$ExportGodot = "$env:USERPROFILE\HebikoAndroidTools\godot\godot.windows.opt.tools.64.exe",
     # Older layouts to take the models + scenes from, the first time.
